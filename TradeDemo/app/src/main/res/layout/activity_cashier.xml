@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+  ~ Copyright (c) 2011-2015. ShenZhen iBOXPAY Information Technology Co.,Ltd.
+  ~
+  ~ All right reserved.
+  ~
+  ~ This software is the confidential and proprietary
+  ~ information of iBoxPay Company of China.
+  ~ ("Confidential Information"). You shall not disclose
+  ~ such Confidential Information and shall use it only
+  ~ in accordance with the terms of the contract agreement
+  ~ you entered into with iBoxpay inc.
+  -->
+
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#FF3B3B3C"
+    android:orientation="vertical">
+
+<LinearLayout
+    android:orientation="vertical"
+    android:layout_width="match_parent"
+    android:layout_height="187dp">
+
+    <RelativeLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingLeft="@dimen/distance_14_dp"
+        android:paddingTop="@dimen/distance_15_dp"
+        >
+
+        <com.trendit.tradedemo.ui.BoxConnectorView
+            android:id="@+id/iv_box_status_iv"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_centerVertical="true"
+            android:gravity="center"
+            android:text="@string/connect_immediately"
+            android:textColor="@color/white"
+            android:textSize="10dp"
+            android:visibility="gone" />
+
+    </RelativeLayout>
+
+    <LinearLayout
+        android:id="@+id/ll_container_show_money"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clickable="false"
+        android:gravity="right"
+        android:orientation="horizontal"
+        android:paddingRight="@dimen/distance_28_dp">
+
+        <ImageView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginRight="@dimen/distance_6_dp"
+            android:layout_gravity="bottom"
+            android:layout_marginBottom="@dimen/distance_58_dp"
+            android:src="@drawable/ic_pay_rmb"/>
+
+        <EditText
+            android:id="@+id/et_pay_amount_integer"
+            style="@style/InputPayAmountStyle"
+            android:inputType="none"
+            android:longClickable="false"
+            android:maxLength="8"
+            android:text="@string/input_pay_amount_intger_default"
+            android:layout_gravity="bottom"
+            android:layout_marginBottom="@dimen/distance_20_dp"
+            android:textColor="@color/white"
+            android:textSize="@dimen/txt_56_sp" />
+
+        <EditText
+            android:id="@+id/et_pay_amount_decimal"
+            style="@style/InputPayAmountStyle"
+            android:layout_gravity="bottom"
+            android:inputType="none"
+            android:longClickable="false"
+            android:maxLength="3"
+            android:text="@string/input_pay_amount_decimal_default"
+            android:layout_marginBottom="@dimen/distance_20_dp"
+            android:textColor="@color/white"
+            android:textSize="@dimen/txt_56_sp"
+            android:visibility="gone"/>
+
+    </LinearLayout>
+
+</LinearLayout>
+
+    <!--<RelativeLayout-->
+    <!--android:layout_width="360dp"-->
+    <!--android:layout_height="wrap_content">-->
+
+    <RelativeLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content">
+
+    <com.trendit.tradedemo.ui.SwipeLayout
+        android:id="@+id/Sliding_View"
+        android:layout_width="360dp"
+        android:layout_height="wrap_content">
+        <!-- first-->
+        <include layout="@layout/paytype_left"/>
+        <!-- second  -->
+        <include layout="@layout/paytype_right"/>
+    </com.trendit.tradedemo.ui.SwipeLayout>
+
+    <com.trendit.tradedemo.ui.SwipeLayout
+        android:visibility="gone"
+        android:id="@+id/Sliding_View2"
+        android:layout_width="fill_parent"
+        android:layout_height="wrap_content">
+        <!-- first-->
+        <LinearLayout
+            android:visibility="gone"
+            android:id="@+id/ll_trade_type3"
+            android:orientation="horizontal"
+            android:background="#FFEEEEEE"
+            android:paddingLeft="@dimen/distance_7_dp"
+            android:layout_width="@dimen/distance_360_dp"
+            android:layout_height="wrap_content">
+        </LinearLayout>
+        <!-- second  -->
+        <LinearLayout
+            android:visibility="gone"
+            android:id="@+id/ll_trade_type4"
+            android:orientation="horizontal"
+            android:background="#FFEEEEEE"
+            android:paddingLeft="@dimen/distance_7_dp"
+            android:layout_width="@dimen/distance_360_dp"
+            android:layout_height="wrap_content">
+
+            <ImageView
+                android:id="@+id/iv_pre"
+                android:src="@drawable/ic_pre"
+                android:layout_marginTop="@dimen/distance_35_dp"
+                android:layout_centerInParent="true"
+                android:layout_alignParentLeft="true"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"/>
+
+        </LinearLayout>
+    </com.trendit.tradedemo.ui.SwipeLayout>
+    </RelativeLayout>
+
+    <com.trendit.tradedemo.ui.CashReckonNumericKeyboardLayout
+        android:id="@+id/ll_numeric_keyboard"
+        android:layout_width="wrap_content"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical" />
+</LinearLayout>

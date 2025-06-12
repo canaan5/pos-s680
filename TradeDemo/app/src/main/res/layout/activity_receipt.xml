@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="vertical"
+    android:fitsSystemWindows="true"
+    android:background="@android:color/white"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+    <com.trendit.tradedemo.ui.TitleBar
+        android:id="@+id/title_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+    </com.trendit.tradedemo.ui.TitleBar>
+    <LinearLayout
+        android:id="@+id/ll_container_show_money"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/distance_132_dp"
+        android:background="@color/money_bg"
+        android:clickable="false"
+        android:gravity="center"
+        android:orientation="vertical">
+        <TextView
+            android:text="@string/input_receipt_hint"
+            android:textColor="@color/input_receipt_text_color"
+            android:layout_marginTop="@dimen/distance_27_dp"
+            android:textSize="@dimen/txt_14_sp"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content" />
+        <LinearLayout
+            android:layout_marginTop="@dimen/distance_2_dp"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content">
+            <EditText
+                android:id="@+id/et_pay_amount_integer"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:inputType="none"
+                android:focusable="false"
+                android:clickable="false"
+                android:longClickable="false"
+                android:background="@null"
+                android:maxLength="8"
+                android:text="@string/input_pay_amount_intger_default"
+                android:textColor="@color/money_text_color"
+                android:textSize="@dimen/txt_52_sp" />
+            <EditText
+                android:id="@+id/et_pay_amount_decimal"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:focusable="false"
+                android:clickable="false"
+                android:background="@null"
+                android:inputType="none"
+                android:longClickable="false"
+                android:maxLength="3"
+                android:text="@string/input_pay_amount_decimal_default"
+                android:textColor="@color/money_text_color"
+                android:textSize="@dimen/txt_40_sp"
+                android:visibility="gone"/>
+        </LinearLayout>
+
+    </LinearLayout>
+    <com.trendit.tradedemo.ui.CashReckonNumericKeyboardLayout
+        android:id="@+id/ll_numeric_keyboard"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical" />
+    <View
+        android:background="@color/bg_grey"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/distance_1_dp"/>
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:padding="@dimen/distance_16_dp"
+        android:layout_height="@dimen/distance_86_dp">
+        <TextView
+            android:id="@+id/bt_affirm_receipt"
+            android:text="@string/affirm_receipt"
+            android:textSize="@dimen/txt_18_sp"
+            android:gravity="center"
+            android:textColor="@color/affirm_useless_text"
+            android:background="@drawable/btn_receipt_useless"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+    </FrameLayout>
+
+</LinearLayout>

@@ -1,0 +1,1083 @@
+package com.teqpace.kashpay_pos
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.media.AudioManager
+import android.media.ToneGenerator
+import androidx.annotation.NonNull
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+import com.teqpace.kashpay_pos.emv.EmvCallbackListener
+import com.teqpace.kashpay_pos.emv.EmvConfig
+import com.teqpace.kashpay_pos.emv.EmvProcessHandler
+import com.teqpace.kashpay_pos.emv.EmvUtils
+import com.teqpace.kashpay_pos.emv.SearchCardConfig
+import com.teqpace.kashpay_pos.helper.CardType
+import com.teqpace.kashpay_pos.helper.ISOUtil
+import com.teqpace.kashpay_pos.helper.StanHelper
+import com.teqpace.kashpay_pos.utils.LedControl
+import com.teqpace.kashpay_pos.utils.TLVUtils
+import com.teqpace.kashpay_pos.utils.TimeUtils
+import com.teqpace.kashpay_pos.utils.ToastUtils
+import com.teqpace.kashpay_pos.utils.VoiceHelper
+import com.trendit.basesdk.POSDeviceManager
+import com.trendit.basesdk.card.CardConstants
+import com.trendit.basesdk.device.emv.EMVTransData
+import com.trendit.basesdk.device.emv.EmvConstants
+import com.trendit.basesdk.device.emv.KernelID
+import com.trendit.basesdk.device.emv.PINResult
+import com.trendit.basesdk.device.emv.TransFlow
+import com.trendit.basesdk.device.emv.TransType
+import com.trendit.basesdk.device.icc.ICCCardSearchResult
+import com.trendit.basesdk.device.icc.OnICCCardHandlerListener
+import io.flutter.embedding.android.FlutterFragmentActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.BasicMessageChannel
+import io.flutter.plugin.common.JSONMessageCodec
+import io.flutter.plugin.common.MessageCodec
+import io.flutter.plugin.common.MethodCall
+import io.flutter.plugin.common.MethodChannel
+import io.flutter.plugins.GeneratedPluginRegistrant
+import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
+import java.nio.ByteBuffer
+import java.text.SimpleDateFormat
+import java.util.Date
+import kotlin.concurrent.thread
+
+
+class MainActivity: FlutterFragmentActivity(), MessageCodec<JSONObject> {
+    private val MESSAGE_CHANNEL = "com.teqpace.kashpay_pos/method-channel"
+    private val EVENT_CHANNEL = "com.teqpace.kashpay_pos/event-channel"
+    private val comKey = "8CAE5BF757E50240E3E5576449899DBC"
+
+    lateinit var eventChannel: BasicMessageChannel<JSONObject>
+
+    private val pos = POSDeviceManager.getInstance()
+    private val smartCardDevice = pos.iccCardDevice
+    private val emvDevice = pos.emvDevice
+
+    private var transData = EMVTransData()
+    private lateinit var emvCallbackListener: EmvCallbackListener
+
+    var PAN: String = ""
+    var EXP: String = ""
+    var PINBlock: String = ""
+    var Track2: String = ""
+    var amount: Float = 0.0F
+    var accountType = "00"
+    var stan = 1
+    var ICCData: String = ""
+    var PanSeqNo: String = ""
+    var cardholderName: String = ""
+    var AID: String = ""
+    var TVR: String = ""
+    var TSI: String = ""
+
+    // PIN retry tracking
+    private var pinRetryCount = 0
+    private var maxPinRetries = 3
+
+    // Transaction synchronization
+    private var isEmvProcessing = false
+    private val emvLock = Object()
+
+    lateinit var TID: String
+    lateinit var MID: String
+    lateinit var TMK: String
+    lateinit var TMK_KCV: String
+    lateinit var TSK: String
+    lateinit var TSK_KCV: String
+    lateinit var TPK: String
+    lateinit var TPK_KCV: String
+    lateinit var countryCode: String
+    lateinit var merchantAddress: String
+    lateinit var mcc: String
+    lateinit var currencyCode: String
+
+
+    lateinit var activity: MainActivity
+
+    private var ret = -1000
+    public var offlineCard = false
+
+
+    override fun configureFlutterEngine(@NonNull flutterEngine: FlutterEngine) {
+        instance = this
+        activity = this@MainActivity
+
+        GeneratedPluginRegistrant.registerWith(flutterEngine)
+
+        eventChannel = BasicMessageChannel(flutterEngine.dartExecutor, EVENT_CHANNEL, this)
+
+        // message channel
+        MethodChannel(flutterEngine.dartExecutor, activity.MESSAGE_CHANNEL).setMethodCallHandler { call: MethodCall, result: MethodChannel.Result ->
+            when (call.method) {
+                "prep-device" -> {
+                    try {
+                        this.initSdk()
+
+                        // Verify SDK initialization
+                        if (validateSdkInitialization()) {
+                            result.success("SDK initialized successfully")
+                        } else {
+                            result.error("SDK_INIT_ERROR", "SDK initialization validation failed", null)
+                        }
+                    } catch (e: Exception) {
+                        println("Error initializing SDK: ${e.message}")
+                        result.error("SDK_INIT_ERROR", "Failed to initialize SDK: ${e.message}", null)
+                    }
+                }
+                "get-serial" -> {
+                    println("POS SERIAL:::::: Method called")
+                    val serial = pos.terminalDevice.terminalSpec.serialNumber
+                    println("POS SERIAL: $serial")
+                    result.success(serial)
+                }
+                "validate-sdk" -> {
+                    try {
+                        val sdkValid = validateSdkInitialization()
+                        val terminalValid = validateTerminalConfiguration()
+
+                        val validationResult = mapOf(
+                            "sdkInitialized" to sdkValid,
+                            "terminalConfigured" to terminalValid,
+                            "overallValid" to (sdkValid && terminalValid)
+                        )
+
+                        result.success(validationResult)
+                    } catch (e: Exception) {
+                        println("Error validating SDK: ${e.message}")
+                        result.error("VALIDATION_ERROR", "Failed to validate SDK: ${e.message}", null)
+                    }
+                }
+                "get-device-status" -> {
+                    try {
+                        val deviceStatus = getDeviceStatus()
+                        result.success(deviceStatus)
+                    } catch (e: Exception) {
+                        println("Error getting device status: ${e.message}")
+                        result.error("DEVICE_STATUS_ERROR", "Failed to get device status: ${e.message}", null)
+                    }
+                }
+                "request-card" -> {
+                    try {
+                        // Validate SDK state before requesting card
+                        if (!validateSdkInitialization()) {
+                            result.error("SDK_NOT_READY", "SDK not properly initialized", null)
+                            return@setMethodCallHandler
+                        }
+
+                        // Validate terminal configuration
+                        if (!validateTerminalConfiguration()) {
+                            result.error("TERMINAL_CONFIG_ERROR", "Terminal configuration invalid", null)
+                            return@setMethodCallHandler
+                        }
+
+                        LedControl.readCard()
+                        requestCard(SearchCardConfig.CARD_IC)
+                        result.success("Requesting card...")
+                    } catch (e: Exception) {
+                        println("Error requesting card: ${e.message}")
+                        e.printStackTrace()
+                        result.error("CARD_REQUEST_ERROR", "Failed to request card: ${e.message}", null)
+                    }
+                }
+                "cashout" -> {
+                    synchronized(emvLock) {
+                        if (isEmvProcessing) {
+                            result.error("EMV_BUSY", "EMV processing already in progress", null)
+                            return@synchronized
+                        }
+                        isEmvProcessing = true
+                    }
+
+                    // Start timeout mechanism
+                    startEmvTimeout()
+
+                    try {
+                        stan = StanHelper.getStan(activity)
+
+                        amount = if (call.hasArgument("amount")) call.argument<String>("amount")!!.toFloat() else 0.0F
+                        accountType = if (call.hasArgument("accountType")) call.argument<String>("accountType").toString() else "00"
+
+                        if (amount == 0.0F) {
+                            synchronized(emvLock) { isEmvProcessing = false }
+                            result.error("404", "Missing required details", null)
+                            return@setMethodCallHandler
+                        }
+
+                        result.success("Processing...")
+                        cashout()
+                    } catch (e: Exception) {
+                        synchronized(emvLock) { isEmvProcessing = false }
+                        println("Error in cashout: ${e.message}")
+                        result.error("CASHOUT_ERROR", "Failed to process cashout: ${e.message}", null)
+                    }
+                }
+                "print-cashout" -> {
+                    val transaction = call.arguments<HashMap<String, Any>>()
+//                    println("print-transaction: $transaction")
+
+                    if (!transaction.isNullOrEmpty()) {
+
+                        PrintManager().printCashout(applicationContext, transaction)
+
+                        result.success("Printed successfully.")
+                    } else {
+                        result.success("Error with transaction printing.")
+                    }
+                }
+                "print-transaction" -> {
+                    val transaction = call.arguments<HashMap<String, Any>>()
+                    println("print-transaction: $transaction")
+
+                    if (!transaction.isNullOrEmpty()) {
+
+                        PrintManager().printTransaction(applicationContext, transaction)
+
+                        result.success("Printed successfully.")
+                    } else {
+                        result.success("Error with transaction printing.")
+                    }
+                }
+                "play-sound" -> {
+                    val toneGen = ToneGenerator(AudioManager.STREAM_ALARM, 100)
+                    toneGen.startTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 2000)
+                    pos.beeperDevice.beeps(1, 100, 100, 0)
+
+                    println("Beep sound played")
+                    result.success("Beep sound played")
+                }
+                "end-transaction" -> {
+                    try {
+                        val field39 = if (call.hasArgument("field39")) call.argument<String>("field39").toString() else "92"
+                        val field55 = if (call.hasArgument("field55")) call.argument<String>("field55").toString() else ""
+
+                        endTransaction(field39, field55)
+                        result.success("Transaction ended")
+                    } catch (e: Exception) {
+                        println("Error ending transaction: ${e.message}")
+                        result.error("END_TRANSACTION_ERROR", "Failed to end transaction: ${e.message}", null)
+                    } finally {
+                        // Always reset EMV processing flag when transaction ends
+                        synchronized(emvLock) { isEmvProcessing = false }
+                    }
+                }
+                "cancel-transaction" -> {
+                    try {
+                        // Cancel any ongoing EMV operations
+                        smartCardDevice?.cancel()
+                        synchronized(emvLock) { isEmvProcessing = false }
+
+                        // Reset all transaction data when cancelling
+                        resetAllTransactionData()
+
+                        result.success("Transaction cancelled and data reset")
+                    } catch (e: Exception) {
+                        println("Error cancelling transaction: ${e.message}")
+                        result.error("CANCEL_ERROR", "Failed to cancel transaction: ${e.message}", null)
+                    }
+                }
+                "reset-emv" -> {
+                    try {
+                        resetEmvState()
+                        result.success("EMV state reset successfully")
+                    } catch (e: Exception) {
+                        println("Error resetting EMV state: ${e.message}")
+                        e.printStackTrace()
+                        result.error("RESET_ERROR", "Failed to reset EMV state: ${e.message}", null)
+                    }
+                }
+                "force-reset-emv" -> {
+                    try {
+                        forceResetEmv()
+                        result.success("EMV force reset completed")
+                    } catch (e: Exception) {
+                        println("Error force resetting EMV: ${e.message}")
+                        e.printStackTrace()
+                        result.error("FORCE_RESET_ERROR", "Failed to force reset EMV: ${e.message}", null)
+                    }
+                }
+                "reset-transaction-data" -> {
+                    try {
+                        resetAllTransactionData()
+                        result.success("Transaction data reset successfully")
+                    } catch (e: Exception) {
+                        println("Error resetting transaction data: ${e.message}")
+                        e.printStackTrace()
+                        result.error("RESET_DATA_ERROR", "Failed to reset transaction data: ${e.message}", null)
+                    }
+                }
+            }
+        }
+
+
+        val hasPermission = ContextCompat.checkSelfPermission(application, Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        if (hasPermission != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE, Manifest.permission.READ_EXTERNAL_STORAGE), 1000)
+        } else {
+//            Toast.makeText(applicationContext, "Storage permission is granted", Toast.LENGTH_SHORT).show()
+//            tempInit()
+        }
+    }
+
+
+    companion object {
+        lateinit var instance: MainActivity
+
+        var Amount = ""
+
+        @JvmStatic fun sendAction(action: String, content: String) {
+            instance.activity.runOnUiThread {
+                val json = JSONObject()
+                json.put("type", "ACTION")
+                json.put("action", action)
+                json.put("content", content)
+                json.put("success", true)
+
+                instance.eventChannel.send(json)
+            }
+        }
+
+        @JvmStatic fun sendActionError(action: String, content: String) {
+            instance.activity.runOnUiThread {
+                val json = JSONObject()
+                json.put("type", "ACTION")
+                json.put("action", action)
+                json.put("content", content)
+                json.put("success", false)
+
+                instance.eventChannel.send(json)
+            }
+        }
+
+        @JvmStatic fun sendMessage(message: String) {
+            instance.activity.runOnUiThread {
+                val json = JSONObject()
+                json.put("type", "MESSAGE")
+                json.put("message", message)
+                json.put("success", true)
+
+                instance.eventChannel.send(json)
+            }
+        }
+
+        @JvmStatic fun sendErrorMessage(message: String) {
+            instance.activity.runOnUiThread {
+                val json = JSONObject()
+                json.put("type", "MESSAGE")
+                json.put("message", message)
+                json.put("success", false)
+
+                instance.eventChannel.send(json)
+            }
+        }
+
+
+        @JvmStatic fun sendJson(message: JSONObject) {
+            instance.activity.runOnUiThread {
+                instance.eventChannel.send(message)
+            }
+        }
+
+        @JvmStatic inline fun runTask(block: () -> Unit) {
+            block()
+        }
+    }
+
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+
+        if (requestCode == 1000) {
+            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+//                Toast.makeText(applicationContext, "Storage permission is granted", Toast.LENGTH_SHORT).show()
+
+            } else {
+                println("storage permission not granted")
+//                Toast.makeText(applicationContext, "Storage permission is nor granted", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+
+    private fun initSdk() {
+        try {
+            // set terminal parameters
+            setTerminalProperties()
+
+            // Load keys
+            EmvUtils.loadKey(comKey)
+
+            // Load EMV configuration
+            EmvUtils.loadAID()
+            EmvUtils.loadCAPK()
+            EmvUtils.loadTerminalConfig()
+
+            println("SDK initialization completed successfully")
+        } catch (e: Exception) {
+            println("Error during SDK initialization: ${e.message}")
+            e.printStackTrace()
+            throw e
+        }
+    }
+
+
+    private fun setTerminalProperties() {
+        val prefs = getSharedPreferences("FlutterSharedPreferences", MODE_PRIVATE)
+        TID = prefs.getString("flutter.tid", null).toString()
+        MID = prefs.getString("flutter.mid", null).toString()
+        TMK = prefs.getString("flutter.tmk", null).toString()
+        TMK_KCV = prefs.getString("flutter.tmk_kcv", null).toString()
+        TSK = prefs.getString("flutter.tsk", null).toString()
+        TSK_KCV = prefs.getString("flutter.tsk_kcv", null).toString()
+        TPK = prefs.getString("flutter.tpk", null).toString()
+        TPK_KCV = prefs.getString("flutter.tpk_kcv", null).toString()
+        countryCode = prefs.getString("flutter.country_code", null).toString().padStart(4, '0')
+        merchantAddress = prefs.getString("flutter.merchant_address", null).toString()
+        mcc = prefs.getString("flutter.mcc", null).toString()
+        currencyCode = prefs.getString("flutter.currency_code", null).toString().padStart(4, '0')
+    }
+
+
+    private val smartCardHandlerListener: OnICCCardHandlerListener =
+        object : OnICCCardHandlerListener() {
+            override fun handleCardReaderResult(resultCode: Int, result: ICCCardSearchResult) {
+                when (resultCode) {
+                    CardConstants.RESULT_SUCCESS -> {
+                        // Check if EMV is already processing to prevent duplicate processing
+                        synchronized(emvLock) {
+                            if (isEmvProcessing) {
+                                println("EMV already processing, ignoring card detection")
+                                return
+                            }
+                        }
+
+                        VoiceHelper().play()
+                        sendAction("CARD_DETECTED", getString(R.string.please_donot_move_or_pull_out_bank_card))
+                    }
+
+                    CardConstants.RESULT_ERROR_MULTI_CARD -> {
+                        println("BaseSDKOperationResult.ERROR_MULTI_CARD")
+                        synchronized(emvLock) { isEmvProcessing = false }
+                        sendActionError("MULTI_CARD", "Multiple cards detected")
+                    }
+                    CardConstants.RESULT_ERR_READFAIL -> {
+                        println("BaseSDKOperationResult.ERR_READFAIL")
+                        synchronized(emvLock) { isEmvProcessing = false }
+                        sendActionError("READ_fail", "Failed to read card")
+                    }
+                    CardConstants.RESULT_ERR_GENERAL_ERROR -> {
+                        println("BaseSDKOperationResult.ERR_GENERAL_ERROR")
+                        synchronized(emvLock) { isEmvProcessing = false }
+                        sendActionError("GENERAL_ERROR", "General card error")
+                    }
+                    CardConstants.RESULT_ERR_TIMEOUT -> {
+                        println("BaseSDKOperationResult.ERR_TIMEOUT")
+                        synchronized(emvLock) { isEmvProcessing = false }
+                        sendActionError("TIMEOUT", "Card read timeout")
+                    }
+
+                    CardConstants.RESULT_ERR_CANCEL -> {
+                        println("BaseSDKOperationResult.CANCEL")
+                        synchronized(emvLock) { isEmvProcessing = false }
+                        sendActionError("CANCELLED", "Card operation cancelled")
+                    }
+                    -200 -> {
+                        println("Error code -200: SDK initialization or configuration error")
+                        synchronized(emvLock) { isEmvProcessing = false }
+                        sendActionError("SDK_ERROR", "SDK initialization error (-200). Please restart the application and try again.")
+                    }
+                    else -> {
+                        synchronized(emvLock) { isEmvProcessing = false }
+                        val errorMessage = when {
+                            resultCode < 0 -> "SDK Error: $resultCode - Check SDK initialization and configuration"
+                            else -> "Unknown card error: $resultCode"
+                        }
+                        sendActionError("UNKNOWN_ERROR", errorMessage)
+                    }
+                }
+            }
+        }
+
+
+    private fun requestCard(vararg cards: Int) {
+
+        if (cards.isEmpty()) {
+            throw RuntimeException(getString(R.string.please_configure_read_card))
+        }
+        for (card in cards) {
+            when (card) {
+                SearchCardConfig.CARD_IC -> {
+                    smartCardDevice.listenForCard(
+                        smartCardHandlerListener,
+                        EmvConfig.SEARCH_IC_TIME_OUT
+                    )
+                }
+                else -> {}
+            }
+        }
+    }
+
+
+    private fun cashout() {
+
+        println("CASHOUT: $amount")
+
+        runBlocking { initSdk() }
+
+        val loadingInfo = "Processing..."
+        sendAction("INFO", loadingInfo)
+
+        // Reset PIN retry count for new transaction
+        pinRetryCount = 0
+
+        try {
+            // Validate SDK state before processing
+            if (!validateSdkInitialization()) {
+                synchronized(emvLock) { isEmvProcessing = false }
+                sendActionError("SDK_ERROR", "SDK not properly initialized")
+                return
+            }
+
+            if (!validateTerminalConfiguration()) {
+                synchronized(emvLock) { isEmvProcessing = false }
+                sendActionError("CONFIG_ERROR", "Terminal configuration invalid")
+                return
+            }
+
+            // Load EMV configuration (these should already be loaded in initSdk, but ensure they're loaded)
+            EmvUtils.loadAID()
+            EmvUtils.loadCAPK()
+            EmvUtils.loadTerminalConfig()
+
+            amount *= 100
+            val amountPayMoney = amount.toLong()
+            transData.amount = amountPayMoney
+            transData.otherAmount = 0
+
+            transData.kernelID = KernelID.ICC_KERNEL_ID_0_EMV
+            transData.transType = TransType.TRANS_TYPE_PURCHASE
+            transData.flow = TransFlow.SDK_ICC_ALL_FLOW
+            transData.transDate = TimeUtils.getCurDate("yyMMdd")
+            transData.transTime = TimeUtils.getCurDate("HHmmss")
+            transData.traceNo = "000001"
+            transData.fixAID = null
+            transData.channelType = EMVTransData.Channel_Type_IC
+
+            emvCallbackListener =
+                EmvCallbackListener(this, transData
+                ) { pinResult, code ->
+                    println("onTransResult: $code")
+                    println("onTransResult: $pinResult")
+
+                    try {
+                        if (code == EmvConstants.EMV_Result_OnlineWait) {
+
+                            var pinBlock: ByteArray? = null
+
+                            //If the EMV process does not request a PIN,it will be requested based on business requirements.
+                            if (pinResult == null) {
+                                //check is over free amount?
+                                sendAction("CANCELLED", "PIN is required for offline transactions.")
+                            } else {
+                                pinBlock = pinResult.pinBlock
+                            }
+
+                            PINBlock = ISOUtil.byte2hex(pinBlock)
+
+                            LedControl.processing()
+
+                            completeCashout()
+
+                        } else if (code == EmvConstants.EMV_Result_TransOfflineApprove) {
+                            // Offline transaction approved - this should not happen for cashout
+                            // Cashout requires online authorization
+                            LedControl.close()
+                            synchronized(emvLock) { isEmvProcessing = false }
+                            resetAllTransactionData()
+                            sendAction("CANCELLED", "Offline transactions not supported for cashout")
+                        } else if (code == EmvConstants.EMV_Result_TransOfflineDeclineErr) {
+                            // Handle offline PIN decline with retry logic
+                            println("Offline transaction declined - attempting PIN retry")
+                            handlePinRetryLogic()
+                        } else if ((code == EmvConstants.EMV_Result_SeePhoneErr || code == EmvConstants.EMV_Result_IccCommandErr)) {
+                            val outcomeParam = emvDevice.entryPointGetOutcome()
+                            if (outcomeParam != null && outcomeParam.start.toInt() == 0x01) {
+                                ToastUtils.showToast(getString(if (code == EmvConstants.EMV_Result_SeePhoneErr) R.string.emv_see_phone_retry else R.string.emv_icc_cmd_err_retry))
+
+                                smartCardDevice?.cancel()
+                                synchronized(emvLock) { isEmvProcessing = false }
+                                resetAllTransactionData()
+                                sendAction("CANCELLED", "Transaction Cancelled: EMV error")
+                            } else {
+                                LedControl.close()
+                                synchronized(emvLock) { isEmvProcessing = false }
+                                resetAllTransactionData()
+                                sendAction(
+                                    "CANCELLED", EmvUtils.getErrorMsgByErrorCode(
+                                        applicationContext,
+                                        code
+                                    )
+                                )
+                            }
+                        } else {
+                            synchronized(emvLock) { isEmvProcessing = false }
+                            resetAllTransactionData()
+                            sendAction("CANCELLED", EmvUtils.getErrorMsgByErrorCode(
+                                applicationContext,
+                                code
+                            ))
+                        }
+                    } catch (e: Exception) {
+                        println("Error in EMV callback: ${e.message}")
+                        e.printStackTrace()
+                        synchronized(emvLock) { isEmvProcessing = false }
+                        resetAllTransactionData()
+                        sendActionError("EMV_ERROR", "EMV processing error: ${e.message}")
+                    }
+                }
+
+            emvDevice.process(transData, emvCallbackListener)
+
+        }
+        catch (e: Exception) {
+            println("Error in cashout: ${e.message}")
+            e.printStackTrace()
+            synchronized(emvLock) { isEmvProcessing = false }
+            resetAllTransactionData()
+            sendActionError("CASHOUT_ERROR", "Cashout processing error: ${e.message}")
+        }
+    }
+
+
+    private fun completeCashout()
+    {
+
+        ICCData = EmvUtils.getField55().uppercase()
+
+        // Extract PAN from EMV data
+        val iccCardInfo = emvDevice.iccCardInfo
+        if (iccCardInfo != null) {
+            PAN = iccCardInfo.cardNO ?: ""
+            println("PAN extracted: $PAN")
+        } else {
+            // Fallback: try to extract PAN from Track2 data
+            val rawTrack2 = EmvUtils.getTagString("57")
+            Track2 = EmvUtils.extractTrack2Value(rawTrack2)
+            if (Track2.isNotEmpty()) {
+                val panEndIndex = Track2.indexOf('D')
+                if (panEndIndex > 0) {
+                    PAN = Track2.substring(0, panEndIndex)
+                    println("PAN extracted from Track2: $PAN")
+                }
+            }
+        }
+
+        // Track2 Data - Extract clean Track2 value from TLV if needed
+        if (Track2.isEmpty()) {
+            val rawTrack2 = EmvUtils.getTagString("57")
+            Track2 = EmvUtils.extractTrack2Value(rawTrack2)
+        }
+        println("Track2 (clean): $Track2")
+
+//        // Validate Track2 data
+//        if (!EmvUtils.validateTrack2(Track2)) {
+//            println("WARNING: Track2 data validation failed!")
+//            sendActionError("INVALID_TRACK2", "Track2 data is invalid or corrupted")
+//            return
+//        }
+
+        EXP = iccCardInfo.expiredDate
+        PanSeqNo = TLVUtils.parseTLV(EmvUtils.getTagString("5F34"))?.getValue() ?: ""
+        TSI = TLVUtils.parseTLV(EmvUtils.getTagString("9B"))?.getValue() ?: ""
+        TVR = TLVUtils.parseTLV(EmvUtils.getTagString("95"))?.getValue() ?: ""
+        AID = TLVUtils.parseTLV(EmvUtils.getTagString("9F06"))?.getValue() ?: ""
+        cardholderName = EmvUtils.getCardholderName()
+
+        // Debug logging for transaction data
+        println("=== Transaction Data Debug ===")
+        println("Device: TRENDIT_S680")
+        println("PAN: $PAN")
+        println("EXP: $EXP")
+        println("Track2: $Track2")
+        println("PINBlock: $PINBlock")
+        println("AID: $AID")
+        println("TVR: $TVR")
+        println("TSI: $TSI")
+        println("==============================")
+
+        // Run Track2 data tests for debugging (can be removed in production)
+        try {
+            com.teqpace.kashpay_pos.emv.Track2DataTest.demonstrateFix()
+        } catch (e: Exception) {
+            println("Track2 test error: ${e.message}")
+        }
+
+
+        val loadingInfo = "CashOut of ₦" + amount.toDouble() / 100 + " from debit card " + ISOUtil.maskPan(PAN)
+
+        sendAction("INFO", loadingInfo)
+
+
+        // Push transaction
+
+        val payload = org.json.simple.JSONObject()
+        payload["serial"] = pos.terminalDevice.terminalSpec.serialNumber
+        payload["device"] = "TRENDIT_S680"
+        payload["service"] = "PURCHASE"
+        payload["cardType"] = CardType.detect(PAN).toString()
+        payload["channel"] = "POS"
+        payload["pin"] = "1234"
+        payload["version"] = BuildConfig.VERSION_NAME
+        payload["pan"] = PAN
+        payload["maskedPan"] = ISOUtil.maskPan(PAN)
+        payload["accountType"] = "00$accountType$accountType"
+        payload["amount"] = amount
+        payload["expireDate"] = EXP
+        payload["cardSequenceNumber"] = PanSeqNo
+        val serviceCode = EmvUtils.extractServiceCode(Track2, PAN, EXP)
+        payload["serviceCode"] = serviceCode
+
+        // Additional validation logging
+        println("Service Code extracted: $serviceCode")
+        if (serviceCode.isEmpty()) {
+            println("WARNING: Service code extraction failed!")
+        }
+        payload["cardHolderName"] = cardholderName
+        payload["pinBlock"] = PINBlock
+        payload["track2"] = Track2
+        payload["iccData"] = ICCData
+        payload["aid"] = AID.uppercase()
+        payload["tvr"] = TVR.uppercase()
+        payload["tsi"] = TSI.uppercase()
+        payload["tid"] = TID.uppercase()
+        payload["mid"] = MID.uppercase()
+
+        sendAction("MESSAGE_READY", payload.toJSONString())
+    }
+
+    private fun endTransaction(field39: String, field55: String) {
+
+        val emvHandler: EmvProcessHandler = EmvProcessHandler(
+            transData,
+            emvCallbackListener,
+            ISOUtil.hex2byte(field39),
+            field55
+        )
+        var secondProcessResult = EmvConstants.EMV_Result_TransOnlineApprove
+        if (emvHandler.requiresEmvSecondGac()) {
+            secondProcessResult = emvHandler.emvSecondGacProcess()
+        }
+        if (emvHandler.requiresSecondTap()) {
+            emvHandler.emvSecondTapProcess(applicationContext)
+        }
+
+        val result = emvDevice.tradeResult
+        if (result.kernelID == KernelID.ICC_KERNEL_ID_9_PURE && secondProcessResult == EmvConstants.EMV_Result_TransOnlineApprove) {
+            val tapFlowResult =
+                emvDevice.purePayGetSecondTapFlowTransResult()
+            if (tapFlowResult != -1) {
+                secondProcessResult = tapFlowResult
+            }
+        }
+
+        if (secondProcessResult == EmvConstants.EMV_Result_NeedReversal) {
+            secondProcessResult = EmvConstants.EMV_Result_TransOnlineApprove
+        }
+        if (secondProcessResult == EmvConstants.EMV_Result_TransOnlineApprove || secondProcessResult == EmvConstants.EMV_Result_TransOK_ARPCErr) {
+            LedControl.close()
+        } else {
+            LedControl.close()
+        }
+
+        // Reset all transaction data after transaction completion
+        try {
+            resetAllTransactionData()
+            println("Transaction data automatically reset after endTransaction")
+        } catch (e: Exception) {
+            println("Error during automatic transaction data reset: ${e.message}")
+            e.printStackTrace()
+        }
+    }
+
+    private fun handlePinRetryLogic() {
+        pinRetryCount++
+
+        if (pinRetryCount < maxPinRetries) {
+            // Still have retries left, show retry message and restart EMV process
+            val remainingAttempts = maxPinRetries - pinRetryCount
+            val message = if (remainingAttempts == 1) {
+                "Incorrect PIN. Last attempt remaining - card will be blocked if PIN is wrong again."
+            } else {
+                "Incorrect PIN. $remainingAttempts attempts remaining. Please try again."
+            }
+
+            sendMessage(message)
+
+            // Restart the EMV process for PIN retry
+            thread {
+                try {
+                    // Small delay to allow user to see the message
+                    Thread.sleep(2000)
+
+                    // Re-initiate EMV process with same transaction data
+                    emvDevice.process(transData, emvCallbackListener)
+                } catch (e: Exception) {
+                    println("Error during PIN retry: ${e.message}")
+                    e.printStackTrace()
+                    synchronized(emvLock) { isEmvProcessing = false }
+                    resetAllTransactionData()
+                    sendActionError("CANCELLED", "Error during PIN retry: ${e.message}")
+                }
+            }
+        } else {
+            // Maximum retries exceeded, card is blocked
+            LedControl.close()
+            synchronized(emvLock) { isEmvProcessing = false }
+            resetAllTransactionData()
+            sendActionError("CARD_BLOCKED", "Maximum PIN attempts exceeded. Card is blocked for offline transactions.")
+        }
+    }
+
+    /**
+     * Reset EMV processing state and cancel any ongoing operations
+     */
+    private fun resetEmvState() {
+        println("Resetting EMV state...")
+
+        try {
+            // Cancel any ongoing card operations
+            smartCardDevice?.cancel()
+
+            // Use EmvUtils to reset EMV device
+            EmvUtils.resetEmvDevice()
+
+            // Reset processing flag
+            synchronized(emvLock) {
+                isEmvProcessing = false
+                println("EMV processing flag reset to false")
+            }
+
+            // Reset all transaction data
+            resetAllTransactionData()
+
+            println("EMV state and transaction data reset completed successfully")
+
+        } catch (e: Exception) {
+            println("Error during EMV state reset: ${e.message}")
+            e.printStackTrace()
+            // Ensure flag is reset even if other operations fail
+            synchronized(emvLock) { isEmvProcessing = false }
+            throw e
+        }
+    }
+
+    /**
+     * Force reset EMV by reinitializing the entire EMV subsystem
+     */
+    private fun forceResetEmv() {
+        println("Force resetting EMV...")
+
+        try {
+            // First do a normal reset
+            resetEmvState()
+
+            // Use EmvUtils to reinitialize EMV configuration
+            EmvUtils.reinitializeEmv()
+
+            println("EMV force reset completed successfully")
+
+        } catch (e: Exception) {
+            println("Error during EMV force reset: ${e.message}")
+            e.printStackTrace()
+            // Ensure flag is reset even if other operations fail
+            synchronized(emvLock) { isEmvProcessing = false }
+            throw e
+        }
+    }
+
+    /**
+     * Reset all transaction-related data after transaction completion
+     * This clears sensitive data and prepares for the next transaction
+     */
+    private fun resetAllTransactionData() {
+        println("Resetting all transaction data...")
+
+        try {
+            // Reset transaction amounts and identifiers
+            amount = 0.0F
+            accountType = "00"
+            stan = 1
+
+            // Clear all card-related data
+            PAN = ""
+            EXP = ""
+            Track2 = ""
+            cardholderName = ""
+            PanSeqNo = ""
+
+            // Clear EMV-specific data
+            ICCData = ""
+            AID = ""
+            TVR = ""
+            TSI = ""
+
+            // Clear sensitive security data
+            PINBlock = ""
+
+            // Reset PIN retry tracking
+            pinRetryCount = 0
+
+            // Reset processing state
+            synchronized(emvLock) {
+                isEmvProcessing = false
+                println("EMV processing flag reset to false")
+            }
+
+            // Clear transaction data object
+            transData = EMVTransData()
+
+            // Clear companion object amount
+            Amount = ""
+
+            // Reset offline card flag
+            offlineCard = false
+
+            println("All transaction data reset completed successfully")
+
+        } catch (e: Exception) {
+            println("Error during transaction data reset: ${e.message}")
+            e.printStackTrace()
+            // Ensure critical flags are reset even if other operations fail
+            synchronized(emvLock) { isEmvProcessing = false }
+            throw e
+        }
+    }
+
+    /**
+     * Start a timeout mechanism to automatically reset EMV if it gets stuck
+     */
+    private fun startEmvTimeout() {
+        thread {
+            try {
+                // Wait for 60 seconds
+                Thread.sleep(60000)
+
+                // Check if EMV is still processing after timeout
+                synchronized(emvLock) {
+                    if (isEmvProcessing) {
+                        println("EMV timeout detected - force resetting EMV state")
+
+                        try {
+                            // Force reset the EMV state
+                            resetEmvState()
+                            sendActionError("TIMEOUT", "EMV operation timed out and was reset")
+                        } catch (e: Exception) {
+                            println("Error during timeout reset: ${e.message}")
+                            e.printStackTrace()
+                            sendActionError("TIMEOUT_ERROR", "EMV timeout reset failed: ${e.message}")
+                        }
+                    }
+                }
+            } catch (e: InterruptedException) {
+                // Thread was interrupted, which is normal when transaction completes
+                println("EMV timeout thread interrupted (normal)")
+            } catch (e: Exception) {
+                println("Error in EMV timeout thread: ${e.message}")
+                e.printStackTrace()
+            }
+        }
+    }
+
+    private fun validateSdkInitialization(): Boolean {
+        return try {
+            // Check if POS device manager is initialized
+            val posManager = POSDeviceManager.getInstance()
+            if (posManager == null) {
+                println("POSDeviceManager is null")
+                return false
+            }
+
+            // Check if EMV device is available
+            val emvDev = posManager.emvDevice
+            if (emvDev == null) {
+                println("EMV device is null")
+                return false
+            }
+
+            // Check if ICC card device is available
+            val iccDev = posManager.iccCardDevice
+            if (iccDev == null) {
+                println("ICC card device is null")
+                return false
+            }
+
+            println("SDK validation passed")
+            true
+        } catch (e: Exception) {
+            println("SDK validation failed: ${e.message}")
+            false
+        }
+    }
+
+    private fun validateTerminalConfiguration(): Boolean {
+        return try {
+            // Check if terminal parameters are set
+            if (!::TID.isInitialized || TID.isNullOrEmpty() || TID == "null") {
+                println("TID not configured")
+                return false
+            }
+
+            if (!::MID.isInitialized || MID.isNullOrEmpty() || MID == "null") {
+                println("MID not configured")
+                return false
+            }
+
+            if (!::TMK.isInitialized || TMK.isNullOrEmpty() || TMK == "null") {
+                println("TMK not configured")
+                return false
+            }
+
+            println("Terminal configuration validation passed")
+            true
+        } catch (e: Exception) {
+            println("Terminal configuration validation failed: ${e.message}")
+            false
+        }
+    }
+
+    private fun getDeviceStatus(): Map<String, Any> {
+        return try {
+            val posManager = POSDeviceManager.getInstance()
+            val terminalSpec = posManager?.terminalDevice?.terminalSpec
+
+            mapOf(
+                "serialNumber" to (terminalSpec?.serialNumber ?: "Unknown"),
+                "model" to (terminalSpec?.model ?: "Unknown"),
+                "sdkVersion" to (terminalSpec?.sdkVersion ?: "Unknown"),
+                "emvDeviceAvailable" to (posManager?.emvDevice != null),
+                "iccDeviceAvailable" to (posManager?.iccCardDevice != null),
+                "pinPadDeviceAvailable" to (posManager?.pinPadDevice != null),
+                "terminalConfigured" to validateTerminalConfiguration(),
+                "sdkInitialized" to validateSdkInitialization()
+            )
+        } catch (e: Exception) {
+            println("Error getting device status: ${e.message}")
+            mapOf(
+                "error" to "Failed to get device status: ${e.message}",
+                "sdkInitialized" to false,
+                "terminalConfigured" to false
+            )
+        }
+    }
+
+    override fun encodeMessage(message: JSONObject?): ByteBuffer? {
+        return JSONMessageCodec.INSTANCE.encodeMessage(message)
+    }
+
+    override fun decodeMessage(message: ByteBuffer?): JSONObject? {
+        return JSONMessageCodec.INSTANCE.decodeMessage(message) as JSONObject?
+    }
+}

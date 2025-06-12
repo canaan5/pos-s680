@@ -1,0 +1,20 @@
+{
+  "buildFiles": [
+    "/Users/MAC/development/flutter/packages/flutter_tools/gradle/src/main/groovy/CMakeLists.txt"
+  ],
+  "cleanCommandsComponents": [
+    [
+      "/Users/MAC/Library/Android/sdk/cmake/3.22.1/bin/ninja",
+      "-C",
+      "/Users/MAC/Downloads/Dev/Mobile/kashpay-pos-a75/android/app/.cxx/Debug/4i2e5o1u/x86",
+      "clean"
+    ]
+  ],
+  "buildTargetsCommandComponents": [
+    "/Users/MAC/Library/Android/sdk/cmake/3.22.1/bin/ninja",
+    "-C",
+    "/Users/MAC/Downloads/Dev/Mobile/kashpay-pos-a75/android/app/.cxx/Debug/4i2e5o1u/x86",
+    "{LIST_OF_TARGETS_TO_BUILD}"
+  ],
+  "libraries": {}
+}

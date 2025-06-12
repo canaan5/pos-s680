@@ -1,0 +1,2 @@
+/Users/MAC/Downloads/Dev/Mobile/kashpay-pos-a75/android/app/.cxx/RelWithDebInfo/2k6r5c2s/armeabi-v7a/CMakeFiles/edit_cache.dir
+/Users/MAC/Downloads/Dev/Mobile/kashpay-pos-a75/android/app/.cxx/RelWithDebInfo/2k6r5c2s/armeabi-v7a/CMakeFiles/rebuild_cache.dir

@@ -1,0 +1,1 @@
+/Users/MAC/Downloads/Dev/Mobile/kashpay-pos-a75/build/app/intermediates/cxx/RelWithDebInfo/2k6r5c2s/obj/armeabi-v7a

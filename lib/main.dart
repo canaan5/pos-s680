@@ -1,0 +1,86 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:injectable/injectable.dart';
+import 'package:kashpay_pos/app/db/object_box.dart';
+import 'package:kashpay_pos/app/di/service_locator.dart';
+import 'package:kashpay_pos/app/env.dart';
+import 'package:kashpay_pos/app/prefs.dart';
+import 'package:kashpay_pos/app/provider/app.dart';
+import 'package:kashpay_pos/app/router.dart';
+import 'package:kashpay_pos/app/utils/app.dart';
+import 'package:kashpay_pos/app/utils/logging.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:responsive_sizer/responsive_sizer.dart';
+
+
+late ObjectBox objectBox;
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  configureInjection(ENV.appDebug ? Environment.dev : Environment.prod);
+  CustomLogs.setupLogging();
+
+  objectBox = await ObjectBox.create();
+
+  SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]).then((_) {
+    runApp(
+        const ProviderScope(
+          child: MyApp(),
+        )
+    );
+  });
+}
+
+
+class MyApp extends ConsumerStatefulWidget {
+  const MyApp({super.key});
+
+  @override
+  MyAppState createState() => MyAppState();
+}
+
+class MyAppState extends ConsumerState<MyApp> {
+
+  @override
+  initState() {
+
+    Future.delayed(const Duration(milliseconds: 10), () async {
+      String? deviceId = await AppUtil.deviceId();
+      PackageInfo packageInfo = await PackageInfo.fromPlatform();
+
+      Prefs.setString(Prefs.deviceId, deviceId!);
+      Prefs.setString(Prefs.version, packageInfo.version);
+    });
+
+    super.initState();
+
+    Future.delayed(const Duration(seconds: 1), () {
+      ref.read(appProvider.notifier).setTheme(Prefs.getString(Prefs.theme) ?? 'DARK');
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+
+    return ResponsiveSizer(
+        builder: (context, orientation, deviceType) {
+          return GestureDetector(
+            onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+            child: MaterialApp.router(
+
+                debugShowCheckedModeBanner: false,
+                // themeMode: ref.watch(appProvider).theme,
+                themeMode: ref.watch(appProvider).theme == ThemeMode.light ? ThemeMode.light : ThemeMode.dark,
+                title: ENV.appName,
+                theme: AppUtil.lightTheme(context),
+                darkTheme: AppUtil.darkTheme(context),
+                routerConfig: router
+            ),
+          );
+        }
+    );
+  }
+}

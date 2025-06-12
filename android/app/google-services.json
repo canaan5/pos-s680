@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "1071183131687",
+    "project_id": "kashpay-ceb79",
+    "storage_bucket": "kashpay-ceb79.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1071183131687:android:be670a954a3fee73a80a02",
+        "android_client_info": {
+          "package_name": "com.teqpace.kashpay"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyApwqYcI3GUtYAX2V2_wGdsDkvhr70FtyU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1071183131687:android:ceb12002fed46cd0a80a02",
+        "android_client_info": {
+          "package_name": "com.teqpace.kashpay_pos"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyApwqYcI3GUtYAX2V2_wGdsDkvhr70FtyU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

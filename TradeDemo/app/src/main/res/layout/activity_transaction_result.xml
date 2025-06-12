@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/white"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <com.trendit.tradedemo.ui.TitleBar
+        android:id="@+id/title_bar"
+        app:showLeftArrow="false"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content">
+    </com.trendit.tradedemo.ui.TitleBar>
+    <ImageView
+        android:id="@+id/icon_result"
+        android:layout_marginTop="@dimen/distance_136_dp"
+        android:layout_centerHorizontal="true"
+        android:layout_width="@dimen/distance_80_dp"
+        android:layout_height="@dimen/distance_80_dp" />
+    <TextView
+        android:id="@+id/tv_result"
+        android:layout_marginTop="@dimen/distance_21_dp"
+        android:textSize="@dimen/txt_14_sp"
+        android:text="交易成功"
+        android:layout_centerHorizontal="true"
+        android:layout_below="@id/icon_result"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content" />
+    <TextView
+        android:id="@+id/tv_hint_result"
+        android:layout_marginTop="@dimen/distance_10_dp"
+        android:textColor="@color/transaction_result_hint"
+        android:gravity="center"
+        android:text="交易结果打印中，请稍后"
+        android:textSize="@dimen/txt_14_sp"
+        android:layout_centerHorizontal="true"
+        android:layout_below="@id/tv_result"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content" />
+    <Button
+        android:id="@+id/back2receipt"
+        android:layout_alignParentBottom="true"
+        android:background="@drawable/btn_receipt_selector"
+        android:text="@string/back2receipt"
+        android:textSize="@dimen/txt_18_sp"
+        android:stateListAnimator="@null"
+        android:textColor="@color/affirm_text"
+        android:layout_marginBottom="@dimen/distance_90_dp"
+        android:layout_marginLeft="@dimen/distance_50_dp"
+        android:layout_marginRight="@dimen/distance_50_dp"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/distance_50_dp" />
+</RelativeLayout>

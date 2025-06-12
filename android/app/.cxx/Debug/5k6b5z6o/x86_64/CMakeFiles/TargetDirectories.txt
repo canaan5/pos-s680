@@ -1,0 +1,2 @@
+/Users/mac/Dev/Mobile/kashpay-pos/android/app/.cxx/Debug/5k6b5z6o/x86_64/CMakeFiles/edit_cache.dir
+/Users/mac/Dev/Mobile/kashpay-pos/android/app/.cxx/Debug/5k6b5z6o/x86_64/CMakeFiles/rebuild_cache.dir
