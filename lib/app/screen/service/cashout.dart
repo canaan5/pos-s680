@@ -126,7 +126,7 @@ class CashoutState extends ConsumerState<Cashout> {
 
               Expanded(child: Image.asset("assets/images/insert_card.webp")),
 
-              const Text("Please Insert Card", style: TextStyle(fontWeight: FontWeight.w500, fontSize: 18, color: Colors.white)),
+              const Text("Please Insert Card", style: TextStyle(fontWeight: FontWeight.w500, fontSize: 18, color: darkColor)),
 
               Gap(3.h),
 

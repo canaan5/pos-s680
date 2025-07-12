@@ -55,5 +55,7 @@ abstract class IUserFacade {
 
   Future<Either<ServerFailure, Map<String, dynamic>>> downloadCount({required Map<String, dynamic> payload});
 
+  Future<Either<ServerFailure, TransactionModel>> requeryTransaction({required String reference});
+
   Future<Either<ServerFailure, Map<String, dynamic>>> webToken();
 }

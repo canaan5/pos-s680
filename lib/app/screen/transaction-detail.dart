@@ -8,7 +8,12 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:kashpay_pos/app/model/transaction.dart';
 import 'package:kashpay_pos/app/provider/app.dart';
+import 'package:kashpay_pos/app/provider/loading.dart';
 import 'package:kashpay_pos/app/provider/user.dart';
+import 'package:kashpay_pos/app/contract/i_user_facade.dart';
+import 'package:kashpay_pos/app/utils/app-dialog.dart';
+import 'package:kashpay_pos/app/di/service_locator.dart';
+import 'package:toastification/toastification.dart';
 import 'package:kashpay_pos/app/utils/app-colors.dart';
 import 'package:kashpay_pos/app/utils/app.dart';
 import 'package:kashpay_pos/app/utils/asset.dart';
@@ -31,13 +36,15 @@ class TransactionDetail extends ConsumerStatefulWidget {
 }
 
 class TransactionDetailState extends ConsumerState<TransactionDetail> {
-  
+
   final cFormatter = NumberFormat.simpleCurrency(name: 'NGN', decimalDigits: 2);
   Widget detailsWidget = const SizedBox.shrink();
+  late TransactionModel currentTransaction;
 
   @override
   void initState() {
     super.initState();
+    currentTransaction = widget.transaction;
 
     // Auto-print if requested (for cashout transactions)
     if (widget.autoPrint) {
@@ -49,12 +56,12 @@ class TransactionDetailState extends ConsumerState<TransactionDetail> {
 
   Future<void> _printReceipt() async {
     var user = ref.read(userProvider);
-    var transaction = widget.transaction;
+    var transaction = currentTransaction;
     var prefs = await SharedPreferences.getInstance();
     var tid = prefs.get('tid');
 
     try {
-      if (widget.transaction.service.slug == 'cashoutwithdrawal') {
+      if (currentTransaction.service.slug == 'cashoutwithdrawal') {
         await UserProvider.methodChannel.invokeMethod('print-cashout', PrintUtil.cashoutPrintData(user, transaction));
       } else {
         await UserProvider.methodChannel.invokeMethod('print-transaction', PrintUtil.transactionPrintData(user, transaction, tid.toString()));
@@ -63,7 +70,51 @@ class TransactionDetailState extends ConsumerState<TransactionDetail> {
       print('Error printing receipt: $e');
     }
   }
-  
+
+  Future<void> _requeryTransaction() async {
+    ref.read(loadingProvider.notifier).show(context, "Re-querying transaction...");
+
+    try {
+      final result = await getIt<IUserFacade>().requeryTransaction(reference: currentTransaction.reference);
+
+      result.fold(
+        (failure) {
+          ref.read(loadingProvider.notifier).hide(context);
+          failure.map(
+            serverError: (e) {
+              AppDialog.showToast(context, ToastificationType.error, e.message);
+            },
+            apiFailure: (e) {
+              AppDialog.showToast(context, ToastificationType.error, e.message!);
+            }
+          );
+        },
+        (updatedTransaction) {
+          ref.read(loadingProvider.notifier).hide(context);
+
+          // Update the current transaction with the new status
+          setState(() {
+            currentTransaction = currentTransaction.copyWith(
+              status: updatedTransaction.status,
+              responseCode: updatedTransaction.responseCode,
+              responseMsg: updatedTransaction.responseMsg,
+            );
+          });
+
+          // Show success message
+          AppDialog.showToast(
+            context,
+            ToastificationType.success,
+            "Transaction status updated: ${updatedTransaction.status}"
+          );
+        }
+      );
+    } catch (e) {
+      ref.read(loadingProvider.notifier).hide(context);
+      AppDialog.showToast(context, ToastificationType.error, "Failed to requery transaction: $e");
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
 
@@ -98,23 +149,23 @@ class TransactionDetailState extends ConsumerState<TransactionDetail> {
               child: Container(
                 padding: EdgeInsets.all(4.w),
                 decoration: BoxDecoration(
-                    color: app.isDark() ? darkColor : AppUtil.serviceIconColour(ref)[widget.transaction.service.slug],
+                    color: app.isDark() ? darkColor : AppUtil.serviceIconColour(ref)[currentTransaction.service.slug],
                     borderRadius: BorderRadius.circular(20.w)
                 ),
-                child: AppUtil.serviceIcons2(ref)[widget.transaction.service.slug],
+                child: AppUtil.serviceIcons2(ref)[currentTransaction.service.slug],
               ),
             ),
 
             Gap(2.h),
 
             Center(
-              child: Text(cFormatter.format(widget.transaction.amount), style: GoogleFonts.inter(
+              child: Text(cFormatter.format(currentTransaction.amount), style: GoogleFonts.inter(
                   color: app.isDark() ? bgColour : darkColor, fontSize: 18.sp, fontWeight: FontWeight.bold
               )),
             ),
 
             Center(
-              child: Text(widget.transaction.service.slug == 'banktransfer' ? '${widget.transaction.service.name}(NGN)' : '${widget.transaction.service.name}(${widget.transaction.provider})', style: GoogleFonts.manrope(
+              child: Text(currentTransaction.service.slug == 'banktransfer' ? '${currentTransaction.service.name}(NGN)' : '${currentTransaction.service.name}(${currentTransaction.provider})', style: GoogleFonts.manrope(
                   color: darkColor[2], fontWeight: FontWeight.w400, fontSize: 14.sp
               )),
             ),
@@ -122,20 +173,20 @@ class TransactionDetailState extends ConsumerState<TransactionDetail> {
             Gap(2.h),
 
 
-            if ( ['banktransfer', 'fundinginbound'].contains(widget.transaction.service.slug))
-              _transfer(widget.transaction),
+            if ( ['banktransfer', 'fundinginbound'].contains(currentTransaction.service.slug))
+              _transfer(currentTransaction),
 
-            if ( widget.transaction.service.slug == 'airtime')
-              _airtime(widget.transaction),
+            if ( currentTransaction.service.slug == 'airtime')
+              _airtime(currentTransaction),
 
-            if ( ['internetdata', 'cabletv', 'betting'].contains(widget.transaction.service.slug))
-              _data(widget.transaction),
+            if ( ['internetdata', 'cabletv', 'betting'].contains(currentTransaction.service.slug))
+              _data(currentTransaction),
 
-            if ( widget.transaction.service.slug == 'electricity')
-              _power(widget.transaction),
+            if ( currentTransaction.service.slug == 'electricity')
+              _power(currentTransaction),
 
-            if ( widget.transaction.service.slug == 'cashoutwithdrawal')
-              _cashout(widget.transaction),
+            if ( currentTransaction.service.slug == 'cashoutwithdrawal')
+              _cashout(currentTransaction),
           ],
         ),
       ),
@@ -163,6 +214,31 @@ class TransactionDetailState extends ConsumerState<TransactionDetail> {
             Expanded(
               child: detailsWidget,
             ),
+
+            // Show requery button for pending transactions
+            if (currentTransaction.status.toUpperCase() == "PENDING")
+              Container(
+                width: 100.w,
+                padding: EdgeInsets.symmetric(horizontal: 4.w),
+                child: ElevatedButton(
+                  onPressed: () => _requeryTransaction(),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: tertiaryColour,
+                    foregroundColor: Colors.white,
+                    padding: EdgeInsets.symmetric(vertical: 2.h),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  child: Text(
+                    'Re-query Transaction',
+                    style: GoogleFonts.manrope(
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
 
             Gap(1.h),
           ],

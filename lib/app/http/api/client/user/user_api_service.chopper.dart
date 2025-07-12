@@ -332,6 +332,18 @@ final class _$UserApiService extends UserApiService {
   }
 
   @override
+  Future<Response<TransactionModel>> requeryTransaction(String reference) {
+    final Uri $url = Uri.parse(
+        'https://api.kashpay.ng/v1/transactions/${reference}/requery');
+    final Request $request = Request(
+      'POST',
+      $url,
+      client.baseUrl,
+    );
+    return client.send<TransactionModel, TransactionModel>($request);
+  }
+
+  @override
   Future<Response<Map<String, dynamic>>> webToken() {
     final Uri $url = Uri.parse('https://api.kashpay.ng/v1/ws-token');
     final Request $request = Request(

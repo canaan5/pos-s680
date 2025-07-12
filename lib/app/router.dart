@@ -15,6 +15,7 @@ import 'package:kashpay_pos/app/screen/landing.dart';
 import 'package:kashpay_pos/app/screen/loader.dart';
 import 'package:kashpay_pos/app/screen/nav.dart';
 import 'package:kashpay_pos/app/screen/notification.dart';
+import 'package:kashpay_pos/app/screen/print-manager.dart';
 import 'package:kashpay_pos/app/screen/profile/admin_pin/admin-pin.dart';
 import 'package:kashpay_pos/app/screen/profile/admin_pin/change-admin-pin.dart';
 import 'package:kashpay_pos/app/screen/profile/admin_pin/create-pin.dart';
@@ -33,6 +34,8 @@ import 'package:kashpay_pos/app/screen/service/confirm-transaction.dart';
 import 'package:kashpay_pos/app/screen/service/data.dart';
 import 'package:kashpay_pos/app/screen/service/electricity.dart';
 import 'package:kashpay_pos/app/screen/service/transfer.dart';
+import 'package:kashpay_pos/app/screen/monitoring/network_monitoring.dart';
+import 'package:kashpay_pos/app/screen/monitoring/service_monitoring.dart';
 import 'package:kashpay_pos/app/screen/transaction-detail.dart';
 import 'package:kashpay_pos/app/screen/wallet-history.dart';
 import 'package:kashpay_pos/app/utils/app.dart';
@@ -68,6 +71,7 @@ final GoRouter router = GoRouter(routes: [
 
   // Profile
   GoRoute(path: '/profile', builder: (context, state) => const ProfileScreen()),
+  GoRoute(path: '/print-manager', builder: (context, state) => const PrintManagerScreen()),
   GoRoute(path: '/profile/personal_details', builder: (context, state) => const PersonalDetailsScreen()),
   GoRoute(path: '/profile/edit', builder: (context, state) => const ProfileEditScreen()),
   GoRoute(path: '/profile/change-password', builder: (context, state) => const ChangePasswordScreen()),
@@ -85,6 +89,10 @@ final GoRouter router = GoRouter(routes: [
   GoRoute(path: '/transfer', builder: (context, state) => const TransferScreen()),
   GoRoute(path: '/confirm-transaction', builder: (context, state) => const ConfirmTransaction()),
   GoRoute(path: '/cashout', builder: (context, state) => const Cashout()),
+
+  // Monitoring
+  GoRoute(path: '/service-monitoring', builder: (context, state) => const ServiceMonitoringScreen()),
+  GoRoute(path: '/network-monitoring', builder: (context, state) => const NetworkMonitoringScreen()),
   GoRoute(
     path: '/receipt',
     builder: (context, state) {

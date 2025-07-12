@@ -90,6 +90,9 @@ abstract class UserApiService extends ChopperService {
   @Post(path: '/app-update/download')
   Future<Response<Map<String, dynamic>>> download(@body Map<String, dynamic> data);
 
+  @Post(path: '/transactions/{reference}/requery', optionalBody: true)
+  Future<Response<TransactionModel>> requeryTransaction(@Path() String reference);
+
   @Get(path: '/ws-token')
   Future<Response<Map<String, dynamic>>> webToken();
 

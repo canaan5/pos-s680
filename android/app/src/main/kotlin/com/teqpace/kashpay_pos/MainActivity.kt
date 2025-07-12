@@ -130,8 +130,9 @@ class MainActivity: FlutterFragmentActivity(), MessageCodec<JSONObject> {
                 }
                 "get-serial" -> {
                     println("POS SERIAL:::::: Method called")
-                    val serial = pos.terminalDevice.terminalSpec.serialNumber
+                    val serial = pos.hsmDevice.csn
                     println("POS SERIAL: $serial")
+
                     result.success(serial)
                 }
                 "validate-sdk" -> {
@@ -239,6 +240,19 @@ class MainActivity: FlutterFragmentActivity(), MessageCodec<JSONObject> {
                         result.success("Printed successfully.")
                     } else {
                         result.success("Error with transaction printing.")
+                    }
+                }
+                "print-manager-report" -> {
+                    val reportData = call.arguments<HashMap<String, Any>>()
+                    println("print-manager-report: $reportData")
+
+                    if (!reportData.isNullOrEmpty()) {
+
+                        PrintManager().printManagerReport(applicationContext, reportData)
+
+                        result.success("Print Manager report printed successfully.")
+                    } else {
+                        result.error("PRINT_ERROR", "Error with Print Manager report data.", null)
                     }
                 }
                 "play-sound" -> {
@@ -585,7 +599,11 @@ class MainActivity: FlutterFragmentActivity(), MessageCodec<JSONObject> {
                                 pinBlock = pinResult.pinBlock
                             }
 
-                            PINBlock = ISOUtil.byte2hex(pinBlock)
+                            PINBlock = if ( pinBlock != null ) {
+                                ISOUtil.byte2hex(pinBlock)
+                            } else {
+                                ""
+                            }
 
                             LedControl.processing()
 
@@ -724,7 +742,7 @@ class MainActivity: FlutterFragmentActivity(), MessageCodec<JSONObject> {
         // Push transaction
 
         val payload = org.json.simple.JSONObject()
-        payload["serial"] = pos.terminalDevice.terminalSpec.serialNumber
+        payload["serial"] = pos.hsmDevice.csn
         payload["device"] = "TRENDIT_S680"
         payload["service"] = "PURCHASE"
         payload["cardType"] = CardType.detect(PAN).toString()

@@ -199,5 +199,105 @@ class PrintManager {
         })
     }
 
+    fun printManagerReport(context: Context, data: HashMap<String, Any>) {
+        val format = TextFormat()
+        format.align = PrintAlign.FORMAT_ALIGN_LEFT
+        format.fontSize = PrintFontSize.FORMAT_FONT_SIZE_MEDIUM
+        format.isBold = false
+
+        // Print Logo
+        val bitmap = BitmapFactory.decodeResource(context.resources, R.drawable.print_logo)
+        val logo = Bitmap.createScaledBitmap(bitmap, 370, 50, true)
+        val bitmapFormat = BitmapFormat()
+        bitmapFormat.align = PrintAlign.FORMAT_ALIGN_CENTER
+        bitmapFormat.height = 50
+        bitmapFormat.width = 370
+        printer.printBitmap(bitmapFormat, logo)
+
+        // Header Section
+        format.fontSize = PrintFontSize.FORMAT_FONT_SIZE_SMALL
+        format.align = PrintAlign.FORMAT_ALIGN_CENTER
+        printer.printText(format, "${data["address"]}\n")
+
+        printer.printDottedLines(format, 1)
+
+        format.fontSize = PrintFontSize.FORMAT_FONT_SIZE_LARGE
+        format.isBold = true
+        printer.printText(format, "TRANSACTION REPORT\n")
+
+        format.fontSize = PrintFontSize.FORMAT_FONT_SIZE_MEDIUM
+        format.isBold = false
+        printer.printText(format, "${data["filter_type"]}\n")
+
+        printer.printDottedLines(format, 1)
+
+        // Agent and Date Information
+        format.align = PrintAlign.FORMAT_ALIGN_LEFT
+        printer.printMultiText(format, "AGENT:", "${data["agent_name"]}\n")
+        printer.printMultiText(format, "PRINT DATE:", "${data["print_date"]}\n")
+
+        printer.printDottedLines(format, 1)
+
+        // Statistics Section
+        format.align = PrintAlign.FORMAT_ALIGN_CENTER
+        format.fontSize = PrintFontSize.FORMAT_FONT_SIZE_LARGE
+        format.isBold = true
+        printer.printText(format, "SUMMARY\n")
+
+        format.fontSize = PrintFontSize.FORMAT_FONT_SIZE_MEDIUM
+        format.isBold = false
+        format.align = PrintAlign.FORMAT_ALIGN_LEFT
+        printer.printMultiText(format, "TOTAL COUNT:", "${data["total_count"]} transactions\n")
+        printer.printMultiText(format, "TOTAL AMOUNT:", "${data["total_amount"]}\n")
+
+        printer.printDottedLines(format, 1)
+
+        // Transaction List Header
+        format.align = PrintAlign.FORMAT_ALIGN_CENTER
+        format.fontSize = PrintFontSize.FORMAT_FONT_SIZE_MEDIUM
+        format.isBold = true
+        printer.printText(format, "TRANSACTION DETAILS\n")
+
+        printer.printDottedLines(format, 1)
+
+        // Transaction List
+        format.align = PrintAlign.FORMAT_ALIGN_LEFT
+        format.fontSize = PrintFontSize.FORMAT_FONT_SIZE_SMALL
+        format.isBold = false
+
+        val transactions = data["transactions"] as? List<HashMap<String, Any>>
+        if (transactions != null) {
+            for (transaction in transactions) {
+                val service = transaction["service"] ?: ""
+                val amount = transaction["amount"] ?: ""
+                val status = transaction["status"] ?: ""
+                val date = transaction["date"] ?: ""
+
+                // Print each transaction on one line
+                printer.printText(format, "${service.toString().take(7).padEnd(7)} ${amount.toString().take(12).padEnd(12)} ${status.toString().take(8).padEnd(8)} ${date}\n")
+            }
+        }
+
+        printer.printDottedLines(format, 1)
+
+        // Footer
+        format.align = PrintAlign.FORMAT_ALIGN_CENTER
+        format.fontSize = PrintFontSize.FORMAT_FONT_SIZE_SMALL
+        printer.printText(format, BuildConfig.VERSION_NAME + "\n")
+        printer.printText(format, "Powered by Cashbridge MFB\n")
+
+        printer.printText(null, "\n\n\n\n\n")
+
+        printer.startPrint(object : OnPrintTaskListener() {
+            override fun onPrintResult(i: Int) {
+                if (i == PrinterConstants.TASK_STATUS_SUCCESS) {
+                    MainActivity.sendAction("PRINTED", "Print Manager report printed successfully")
+                    printer.cancel()
+                } else {
+                    MainActivity.sendAction("CANCELLED", "Print Manager report failed")
+                }
+            }
+        })
+    }
 
 }

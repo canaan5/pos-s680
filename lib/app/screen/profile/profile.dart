@@ -572,6 +572,13 @@ class _ProfileMenuSection extends ConsumerWidget {
         children: [
           Gap(1.h),
           _buildMenuItem(
+            title: "Print Manager",
+            icon: Asset.printer,
+            iconColor: primaryColour[5] ?? primaryColour,
+            onTap: () => context.push('/print-manager'),
+          ),
+          _buildDivider(),
+          _buildMenuItem(
             title: "Personal Details",
             icon: Asset.profile,
             iconColor: primaryColour[5] ?? primaryColour,
