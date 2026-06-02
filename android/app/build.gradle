@@ -37,7 +37,11 @@ android {
     ndkVersion = "27.0.12077973"
 
 //    compileSdkVersion flutter.compileSdkVersion
-    compileSdkVersion 35
+    // Several first-party plugins (image_picker_android, local_auth_android, etc.)
+    // now require compiling against API 36. compileSdk is backward-compatible, so
+    // this is safe; targetSdk is intentionally left at 35 to avoid Android 16
+    // runtime-behavior changes on the POS terminal.
+    compileSdkVersion 36
 
     kotlinOptions {
         jvmTarget = '1.8'
