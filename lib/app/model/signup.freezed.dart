@@ -33,9 +33,7 @@ mixin _$SignupModel {
   String get pin => throw _privateConstructorUsedError;
   String get referralCode => throw _privateConstructorUsedError;
 
-  /// Create a copy of SignupModel
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   $SignupModelCopyWith<SignupModel> get copyWith =>
       throw _privateConstructorUsedError;
 }
@@ -75,8 +73,6 @@ class _$SignupModelCopyWithImpl<$Res, $Val extends SignupModel>
   // ignore: unused_field
   final $Res Function($Val) _then;
 
-  /// Create a copy of SignupModel
-  /// with the given fields replaced by the non-null parameter values.
   @pragma('vm:prefer-inline')
   @override
   $Res call({
@@ -201,8 +197,6 @@ class __$$SignupModelImplCopyWithImpl<$Res>
       _$SignupModelImpl _value, $Res Function(_$SignupModelImpl) _then)
       : super(_value, _then);
 
-  /// Create a copy of SignupModel
-  /// with the given fields replaced by the non-null parameter values.
   @pragma('vm:prefer-inline')
   @override
   $Res call({
@@ -416,9 +410,7 @@ class _$SignupModelImpl implements _SignupModel {
       pin,
       referralCode);
 
-  /// Create a copy of SignupModel
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   @override
   @pragma('vm:prefer-inline')
   _$$SignupModelImplCopyWith<_$SignupModelImpl> get copyWith =>
@@ -476,11 +468,8 @@ abstract class _SignupModel implements SignupModel {
   String get pin;
   @override
   String get referralCode;
-
-  /// Create a copy of SignupModel
-  /// with the given fields replaced by the non-null parameter values.
   @override
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   _$$SignupModelImplCopyWith<_$SignupModelImpl> get copyWith =>
       throw _privateConstructorUsedError;
 }

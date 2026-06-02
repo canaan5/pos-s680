@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:kashpay_pos/app/provider/app.dart';
-import 'package:kashpay_pos/app/screen/activity.dart';
 import 'package:kashpay_pos/app/screen/history.dart';
 import 'package:kashpay_pos/app/screen/home.dart';
 import 'package:kashpay_pos/app/screen/profile/profile.dart';
@@ -35,14 +34,12 @@ class AppNavState extends ConsumerState<AppNavScreen> {
 
   List<Map<String, dynamic>> menuItems = [
     {'title': 'Home', 'icon': Asset.home},
-    {'title': 'Activity', 'icon': Asset.activity},
     {'title': 'History', 'icon': Asset.history},
     {'title': 'Profile', 'icon': Asset.profile},
   ];
 
   List<Widget> screens = [
     const KeepAlivePage(keepAlive: false, child: HomeScreen()),
-    const KeepAlivePage(keepAlive: false, child: ActivityScreen()),
     const KeepAlivePage(keepAlive: false, child: HistoryScreen()),
     const KeepAlivePage(keepAlive: false, child: ProfileScreen()),
   ];

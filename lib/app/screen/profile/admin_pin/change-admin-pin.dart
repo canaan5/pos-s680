@@ -6,9 +6,6 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:kashpay_pos/app/contract/i_user_facade.dart';
-import 'package:kashpay_pos/app/di/service_locator.dart';
-import 'package:kashpay_pos/app/provider/loading.dart';
 import 'package:kashpay_pos/app/provider/user.dart';
 import 'package:kashpay_pos/app/utils/app-colors.dart';
 import 'package:kashpay_pos/app/utils/app-dialog.dart';
@@ -18,8 +15,6 @@ import 'package:kashpay_pos/app/widget/button.dart';
 import 'package:pin_code_fields/pin_code_fields.dart';
 import 'package:responsive_sizer/responsive_sizer.dart';
 import 'package:toastification/toastification.dart';
-
-import '../../../prefs.dart';
 
 
 class ChangeAdminPin extends ConsumerStatefulWidget {
@@ -67,54 +62,19 @@ class ChangeAdminPinState extends ConsumerState<ChangeAdminPin> {
       return;
     }
 
-    String serial = ref.watch(userProvider).serial;
+    // Verify the current admin PIN locally, then persist the new one. PIN
+    // gating is local on the device — there is no device API for PINs.
+    final currentAdminPin = ref.read(userProvider).adminPin;
+    if (currentAdminPin.isNotEmpty && currentAdminPin != '0000' && pin != currentAdminPin) {
+      AppDialog.showToast(context, ToastificationType.error, 'Current Admin PIN is incorrect');
+      return;
+    }
 
-    String? password = await storage.read(
-      key: Prefs.password,
-      iOptions: AppUtil.getIOSOptions(),
-      aOptions: AppUtil.getAndroidOptions(),
-    );
+    ref.read(userProvider.notifier).persistAdminPin(newPin);
 
+    AppDialog.showToast(context, ToastificationType.success, 'Admin PIN updated');
 
-    Map<String, dynamic> payload = {
-        "current_admin_pin": pin,
-        "admin_pin": newPin,
-        "confirm_admin_pin": cNewPin,
-    };
-
-    String route = 'terminal/change/admin-pin';
-
-    ref.read(loadingProvider.notifier).show(context, 'Updating ADMIN PIN, Please wait...');
-
-    await getIt<IUserFacade>().changePin(payload: payload, route: route).then((response) {response
-        .fold(
-            (failure) {
-
-          ref.read(loadingProvider.notifier).hide(context);
-
-          failure.map(
-              serverError: (e) {
-                AppDialog.showToast(context, ToastificationType.error, e.message);
-              },
-              apiFailure: (e) {
-                AppDialog.showToast(context, ToastificationType.error, e.message!);
-              }
-          );
-        }, (data) async {
-      ref.read(loadingProvider.notifier).hide(context);
-
-      Map<String, dynamic> payload = {
-        'serial': serial,
-        'password': password,
-      };
-
-      ref.read(userProvider.notifier).refreshLogin(payload);
-
-      AppDialog.showToast(context, ToastificationType.success, data['message']);
-
-      context.pop();
-    });
-    });
+    if (mounted) context.pop();
   }
 
   @override

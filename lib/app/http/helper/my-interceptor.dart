@@ -3,51 +3,114 @@ import 'dart:async';
 import 'package:chopper/chopper.dart';
 import 'package:dio/dio.dart' as Dio;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:kashpay_pos/app/di/service_locator.dart';
+import 'package:kashpay_pos/app/http/api/client/user/user_api_service.dart';
 import 'package:kashpay_pos/app/prefs.dart';
 import 'package:kashpay_pos/app/router.dart';
 import 'package:kashpay_pos/app/utils/app.dart';
 
 
+// Attaches the device access token to every request and, on a 401, silently
+// re-authenticates the terminal (refresh token → device-secret re-auth) and
+// retries once. If the terminal can no longer authenticate itself, it falls
+// back to the activation screen. The terminal never prompts a human for
+// credentials — re-auth is unattended.
 class MyInterceptor implements Interceptor {
+
+  final FlutterSecureStorage _storage = const FlutterSecureStorage();
+  // Static so a single in-flight re-auth is shared across the (const) instances
+  // and doesn't violate Interceptor's @immutable contract.
+  static bool _refreshing = false;
+
+  Future<String?> _read(String key) => _storage.read(
+        key: key,
+        iOptions: AppUtil.getIOSOptions(),
+        aOptions: AppUtil.getAndroidOptions(),
+      );
+
+  Future<void> _write(String key, String value) => _storage.write(
+        key: key,
+        value: value,
+        iOptions: AppUtil.getIOSOptions(),
+        aOptions: AppUtil.getAndroidOptions(),
+      );
 
   @override
   FutureOr<Response<BodyType>> intercept<BodyType>(Chain<BodyType> chain) async {
 
     var request = chain.request;
 
-    FlutterSecureStorage storage = const FlutterSecureStorage();
-
-    String? serial = await storage.read(
-      key: Prefs.serial,
-      iOptions: AppUtil.getIOSOptions(),
-      aOptions: AppUtil.getAndroidOptions(),
-    );
-
     request = applyHeaders(request, {
       Dio.Headers.contentTypeHeader: Dio.Headers.jsonContentType,
       Dio.Headers.acceptHeader: Dio.Headers.jsonContentType,
-      // 'deviceId' : serial ?? '',
     });
 
-    String? token = await storage.read(
-      key: Prefs.accessToken,
-      iOptions: AppUtil.getIOSOptions(),
-      aOptions: AppUtil.getAndroidOptions(),
-    );
-
-    if ( token != null && token.isNotEmpty ) {
-      request = applyHeader(request, 'Authorization', token);
+    final token = await _read(Prefs.accessToken);
+    if (token != null && token.isNotEmpty) {
+      request = applyHeader(request, 'Authorization', 'Bearer $token');
     }
 
-    final response = await chain.proceed(request);
+    var response = await chain.proceed(request);
 
-    if ( response.statusCode == 401 ) {
-      if ( response.base.request.toString().split('/').last != 'fcm-token' ) {
-        router.go('/login');
-        // throw Exception('Token expired');
+    // Don't try to re-auth on the auth endpoints themselves (avoids recursion).
+    final path = request.url.toString();
+    final isAuthRoute = path.contains('/auth') || path.contains('/activate');
+
+    if (response.statusCode == 401 && !isAuthRoute) {
+      final fresh = await _silentReauth();
+      if (fresh != null) {
+        request = applyHeader(request, 'Authorization', 'Bearer $fresh');
+        response = await chain.proceed(request);
+      } else {
+        router.go('/activate');
       }
     }
 
     return response;
+  }
+
+  // Refresh token first, then a full device-secret re-auth. Returns a fresh
+  // access token on success (persisting the new tokens), else null.
+  Future<String?> _silentReauth() async {
+    if (_refreshing) return null;
+    _refreshing = true;
+    try {
+      final api = getIt<UserApiService>();
+
+      final refresh = await _read(Prefs.refreshToken);
+      if (refresh != null && refresh.isNotEmpty) {
+        final t = await _persistTokens(await api.refresh({'refresh_token': refresh}));
+        if (t != null) return t;
+      }
+
+      final serial = await _read(Prefs.serial);
+      final secret = await _read(Prefs.deviceSecret);
+      if (serial != null && serial.isNotEmpty && secret != null && secret.isNotEmpty) {
+        final t = await _persistTokens(await api.auth({'serial_number': serial, 'device_secret': secret}));
+        if (t != null) return t;
+      }
+
+      return null;
+    } catch (_) {
+      return null;
+    } finally {
+      _refreshing = false;
+    }
+  }
+
+  // Extracts + persists tokens from an /auth or /auth/refresh response.
+  Future<String?> _persistTokens(Response response) async {
+    if (!response.isSuccessful) return null;
+    final body = response.body;
+    if (body is! Map) return null;
+    final data = (body['data'] ?? body) as Map;
+    final access = data['access_token']?.toString();
+    final refresh = data['refresh_token']?.toString();
+    if (access == null || access.isEmpty) return null;
+    await _write(Prefs.accessToken, access);
+    if (refresh != null && refresh.isNotEmpty) {
+      await _write(Prefs.refreshToken, refresh);
+    }
+    return access;
   }
 }

@@ -2,6 +2,7 @@ import 'dart:developer';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:kashpay_pos/app/contract/i_user_facade.dart';
 import 'package:kashpay_pos/app/di/service_locator.dart';
 import 'package:kashpay_pos/app/env.dart';
@@ -57,15 +58,97 @@ class UserProvider extends StateNotifier<UserModel> {
     }
   }
 
-  void onDashboard(UserModel value) {
+  // Save the terminal identity returned by /auth or /activate (after the device
+  // tokens have been written to secure storage by the caller).
+  void saveAuth(Map<String, dynamic> data, String serial) {
+    final terminal = (data['terminal'] ?? const {}) as Map;
+    final name = (terminal['business_name'] ?? '').toString();
+    saveUser(UserModel(
+      id: 1,
+      isLoggedIn: true,
+      serial: serial,
+      name: name,
+      businessName: name,
+      tid: (terminal['terminal_id'] ?? '').toString(),
+      mid: (terminal['merchant_id'] ?? '').toString(),
+      terminalStatus: (terminal['status'] ?? '').toString(),
+    ));
+  }
+
+  // Terminal identity from GET /me.
+  void onTerminal(Map<String, dynamic> data) {
     state = state.copyWith(
-      accountNumber: value.wallet['account_number'],
-      balance: double.parse(value.wallet['balance'].toStringAsFixed(2)),
-      bank: value.wallet['bank'],
-      wallet: value.wallet,
-      summary: value.summary,
-      transactions: value.transactions
+      tid: (data['terminal_id'] ?? state.tid).toString(),
+      mid: (data['merchant_id'] ?? state.mid).toString(),
+      serial: (data['serial_number'] ?? state.serial).toString(),
+      businessName: (data['business_name'] ?? state.businessName).toString(),
+      terminalStatus: (data['status'] ?? state.terminalStatus).toString(),
     );
+  }
+
+  // Owning-business wallet balance from GET /balance.
+  void applyBalance(Map<String, dynamic> data) {
+    state = state.copyWith(
+      accountNumber: (data['account_number'] ?? state.accountNumber).toString(),
+      balance: double.tryParse('${data['balance']}') ?? state.balance,
+      bank: (data['currency'] ?? state.bank).toString(),
+      wallet: data,
+    );
+  }
+
+  // Persist the device session (tokens + secret) to secure storage and save the
+  // terminal identity. Called after a successful /activate or /auth. The
+  // device_secret is returned ONCE (by /activate) and is the terminal's
+  // long-lived credential; tokens are short-lived.
+  Future<void> storeSession(Map<String, dynamic> data, String serial) async {
+    const storage = FlutterSecureStorage();
+    final io = AppUtil.getIOSOptions();
+    final ao = AppUtil.getAndroidOptions();
+
+    final access = data['access_token']?.toString();
+    final refresh = data['refresh_token']?.toString();
+    final secret = data['device_secret']?.toString();
+
+    if (access != null && access.isNotEmpty) {
+      await storage.write(key: Prefs.accessToken, value: access, iOptions: io, aOptions: ao);
+    }
+    if (refresh != null && refresh.isNotEmpty) {
+      await storage.write(key: Prefs.refreshToken, value: refresh, iOptions: io, aOptions: ao);
+    }
+    if (secret != null && secret.isNotEmpty) {
+      await storage.write(key: Prefs.deviceSecret, value: secret, iOptions: io, aOptions: ao);
+    }
+    await storage.write(key: Prefs.serial, value: serial, iOptions: io, aOptions: ao);
+
+    Prefs.setBool(Prefs.activated, true);
+    Prefs.setBool(Prefs.firstTime, false);
+
+    saveAuth(data, serial);
+  }
+
+  // Silent device-secret authentication (subsequent boots / re-auth). Returns
+  // true and stores the new session on success.
+  Future<bool> authenticate(String serial, String secret) async {
+    final res = await getIt<IUserFacade>().auth(
+      payload: {'serial_number': serial, 'device_secret': secret},
+    );
+
+    Map<String, dynamic>? data;
+    res.fold((_) => data = null, (env) => data = (env['data'] ?? env) as Map<String, dynamic>);
+    if (data == null) return false;
+
+    await storeSession(data!, serial);
+    return true;
+  }
+
+  // Post-authentication bootstrap: pull RKI keys and open the realtime channel.
+  Future<void> onAuthenticated(WidgetRef ref) async {
+    try {
+      await keyDownload(ref, background: true);
+    } catch (e) {
+      log('Key download failed post-auth: $e');
+    }
+    Future.delayed(const Duration(milliseconds: 50), () => webToken(ref));
   }
 
   void onFirstName(String value) {
@@ -152,6 +235,15 @@ class UserProvider extends StateNotifier<UserModel> {
     );
   }
 
+  // Set + persist the local admin PIN (operator gating is local on the device;
+  // there is no device API for PINs). Survives restarts via objectbox.
+  void persistAdminPin(String value) {
+    state = state.copyWith(adminPin: value);
+    final box = objectBox.store.box<UserModel>();
+    box.removeAll();
+    box.put(state);
+  }
+
   void onHideBalance(bool value) {
     state = state.copyWith(
       hideBalance: value,
@@ -203,20 +295,30 @@ class UserProvider extends StateNotifier<UserModel> {
     userBox.removeAll();
     settingsBox.removeAll();
 
+    // Clear the device session tokens. The device_secret is kept so the
+    // terminal can silently re-authenticate from the activation screen without
+    // a fresh admin-issued code; clearing the activated flag is unnecessary.
+    const storage = FlutterSecureStorage();
+    final io = AppUtil.getIOSOptions();
+    final ao = AppUtil.getAndroidOptions();
+    await storage.delete(key: Prefs.accessToken, iOptions: io, aOptions: ao);
+    await storage.delete(key: Prefs.refreshToken, iOptions: io, aOptions: ao);
     Prefs.setString(Prefs.accessToken, '');
 
     state = state.copyWith(isLoggedIn: false);
   }
 
+  // Refresh terminal identity + wallet balance from the device API.
   refreshDashboard() {
-    getIt<IUserFacade>().dashboard(serial: state.serial).then((response) {
-      response.fold((failure) {}, (success) {onDashboard(success);});
+    getIt<IUserFacade>().me().then((response) {
+      response.fold((failure) {}, (success) {
+        onTerminal((success['data'] ?? success) as Map<String, dynamic>);
+      });
     });
-  }
-
-  refreshLogin(Map<String,dynamic> payload) {
-    getIt<IUserFacade>().login(payload: payload).then((response) {
-      response.fold((failure) {}, (success) {saveUser(success);});
+    getIt<IUserFacade>().balance().then((response) {
+      response.fold((failure) {}, (success) {
+        applyBalance((success['data'] ?? success) as Map<String, dynamic>);
+      });
     });
   }
 
@@ -230,14 +332,9 @@ class UserProvider extends StateNotifier<UserModel> {
     }
 
     try {
-      var deviceSerial = await methodChannel.invokeMethod('get-serial');
-      log("Device serial retrieved: $deviceSerial");
-
-      var payload = {
-        'serial': deviceSerial
-      };
-
-      await getIt<IUserFacade>().keyDownload(serial: deviceSerial).then((response) {
+      // The terminal is resolved from the device token; no serial needed.
+      // processor omitted → backend routing resolves the active processor.
+      await getIt<IUserFacade>().keyDownload().then((response) {
         response.fold((failure) {
             log("Key download failed: $failure");
             if (!background) {
@@ -282,20 +379,26 @@ class UserProvider extends StateNotifier<UserModel> {
   Future<void> setKeys( Map data ) async {
     log("Setting keys to device storage...");
 
+    // The cashbridgepay RKI response (GET /v1/business/pos/keys) returns each
+    // key and its KCV as separate fields — TMK/TSK/TPK transport-enciphered
+    // under the firmware comKey — unlike the legacy response that concatenated
+    // key+KCV into one 38-char string.
     var prefs = await SharedPreferences.getInstance();
     await prefs.setString('device', ENV.device);
-    await prefs.setString('tid', data['tid']);
-    await prefs.setString('mid', data['mid']);
-    await prefs.setString('tmk', data['tmk'].substring(0, 32));
-    await prefs.setString('tmk_kcv', data['tmk'].substring(32, 38));
-    await prefs.setString('tpk', data['tpk'].substring(0, 32));
-    await prefs.setString('tpk_kcv', data['tpk'].substring(32, 38));
-    await prefs.setString('tsk', data['tsk'].substring(0, 32));
-    await prefs.setString('tsk_kcv', data['tsk'].substring(32, 38));
-    await prefs.setString('country_code', data['countryCode']);
-    await prefs.setString('currency_code', data['currencyCode']);
-    await prefs.setString('merchant_address', data['nameLocation']);
-    await prefs.setString('mcc', data['mcc']);
+    await prefs.setString('tid', '${data['tid'] ?? ''}');
+    await prefs.setString('mid', '${data['mid'] ?? ''}');
+    await prefs.setString('tmk', '${data['tmk'] ?? ''}');
+    await prefs.setString('tmk_kcv', '${data['tmk_kcv'] ?? ''}');
+    await prefs.setString('tpk', '${data['tpk'] ?? ''}');
+    await prefs.setString('tpk_kcv', '${data['tpk_kcv'] ?? ''}');
+    await prefs.setString('tsk', '${data['tsk'] ?? ''}');
+    await prefs.setString('tsk_kcv', '${data['tsk_kcv'] ?? ''}');
+    // EMV terminal config (country/currency/MCC/address) is not part of RKI;
+    // default to Nigeria (ISO 566) until a config endpoint provides it.
+    await prefs.setString('country_code', '${data['country_code'] ?? '566'}');
+    await prefs.setString('currency_code', '${data['currency_code'] ?? '566'}');
+    await prefs.setString('merchant_address', '${data['name_location'] ?? ''}');
+    await prefs.setString('mcc', '${data['mcc'] ?? '6011'}');
 
     log("Keys successfully saved to device storage");
   }
@@ -339,7 +442,17 @@ class UserProvider extends StateNotifier<UserModel> {
             }
           };
 
-          WebSocketService.instance.connect(res['data']['token'], ["print_${state.serial}", "inflow_${state.serial}"], state);
+          // The device API returns the channels + Centrifugo url to use;
+          // fall back to the per-serial channel names if absent.
+          final data = (res['data'] ?? const {}) as Map;
+          final channels = ((data['channels'] as List?)?.map((e) => e.toString()).toList()) ??
+              ["print_${state.serial}", "inflow_${state.serial}"];
+          WebSocketService.instance.connect(
+            data['token'],
+            channels,
+            state,
+            url: data['url']?.toString(),
+          );
         }
       });
     });

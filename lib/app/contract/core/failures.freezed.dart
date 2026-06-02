@@ -79,9 +79,6 @@ class _$ServerFailureCopyWithImpl<T, $Res, $Val extends ServerFailure<T>>
   final $Val _value;
   // ignore: unused_field
   final $Res Function($Val) _then;
-
-  /// Create a copy of ServerFailure
-  /// with the given fields replaced by the non-null parameter values.
 }
 
 /// @nodoc
@@ -101,8 +98,6 @@ class __$$ServerErrorImplCopyWithImpl<T, $Res>
       _$ServerErrorImpl<T> _value, $Res Function(_$ServerErrorImpl<T>) _then)
       : super(_value, _then);
 
-  /// Create a copy of ServerFailure
-  /// with the given fields replaced by the non-null parameter values.
   @pragma('vm:prefer-inline')
   @override
   $Res call({
@@ -142,9 +137,7 @@ class _$ServerErrorImpl<T> implements ServerError<T> {
   int get hashCode =>
       Object.hash(runtimeType, const DeepCollectionEquality().hash(message));
 
-  /// Create a copy of ServerFailure
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   @override
   @pragma('vm:prefer-inline')
   _$$ServerErrorImplCopyWith<T, _$ServerErrorImpl<T>> get copyWith =>
@@ -225,10 +218,7 @@ abstract class ServerError<T> implements ServerFailure<T> {
 
   @override
   T? get message;
-
-  /// Create a copy of ServerFailure
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   _$$ServerErrorImplCopyWith<T, _$ServerErrorImpl<T>> get copyWith =>
       throw _privateConstructorUsedError;
 }
@@ -254,8 +244,6 @@ class __$$ApiFailureImplCopyWithImpl<T, $Res>
       _$ApiFailureImpl<T> _value, $Res Function(_$ApiFailureImpl<T>) _then)
       : super(_value, _then);
 
-  /// Create a copy of ServerFailure
-  /// with the given fields replaced by the non-null parameter values.
   @pragma('vm:prefer-inline')
   @override
   $Res call({
@@ -344,9 +332,7 @@ class _$ApiFailureImpl<T> implements ApiFailure<T> {
       const DeepCollectionEquality().hash(_data),
       const DeepCollectionEquality().hash(_errors));
 
-  /// Create a copy of ServerFailure
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   @override
   @pragma('vm:prefer-inline')
   _$$ApiFailureImplCopyWith<T, _$ApiFailureImpl<T>> get copyWith =>
@@ -433,10 +419,7 @@ abstract class ApiFailure<T> implements ServerFailure<T> {
   String? get message;
   Map<dynamic, dynamic>? get data;
   Map<dynamic, dynamic>? get errors;
-
-  /// Create a copy of ServerFailure
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   _$$ApiFailureImplCopyWith<T, _$ApiFailureImpl<T>> get copyWith =>
       throw _privateConstructorUsedError;
 }

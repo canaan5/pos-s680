@@ -6,19 +6,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:kashpay_pos/app/contract/i_user_facade.dart';
-import 'package:kashpay_pos/app/di/service_locator.dart';
 import 'package:kashpay_pos/app/env.dart';
 import 'package:kashpay_pos/app/prefs.dart';
 import 'package:kashpay_pos/app/provider/app.dart';
 import 'package:kashpay_pos/app/utils/app-colors.dart';
-import 'package:kashpay_pos/app/utils/app-dialog.dart';
 import 'package:kashpay_pos/app/utils/app.dart';
 import 'package:kashpay_pos/app/widget/button.dart';
-import 'package:open_file/open_file.dart';
-import 'package:recase/recase.dart';
 import 'package:responsive_sizer/responsive_sizer.dart';
-import 'package:toastification/toastification.dart';
 import 'package:app_installer/app_installer.dart';
 
 
@@ -86,14 +80,8 @@ class MyState extends ConsumerState<AppUpdate> {
               // });
 
               if (downloaded) {
-                var payload = {
-                  'new_version': widget.data['version'],
-                  'version': widget.version,
-                  'device': ENV.device.snakeCase.toUpperCase()
-                };
-
-                getIt<IUserFacade>().downloadCount(payload: payload);
-
+                // Download-count telemetry has no device API endpoint; just
+                // reset the local update counters.
                 Prefs.setInt(Prefs.updateCount, 0);
                 await Prefs.clearSet(Prefs.mySet);
 

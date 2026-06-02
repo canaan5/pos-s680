@@ -4,14 +4,10 @@ import 'package:injectable/injectable.dart';
 import 'package:kashpay_pos/app/contract/core/failures.dart';
 import 'package:kashpay_pos/app/contract/i_user_facade.dart';
 import 'package:kashpay_pos/app/di/service_locator.dart';
-import 'package:kashpay_pos/app/dto/kyc.dart';
 import 'package:kashpay_pos/app/http/api/client/user/user_api_service.dart';
 import 'package:kashpay_pos/app/http/api/exceptions/api_exception.dart';
-import 'package:kashpay_pos/app/model/activity.dart';
 import 'package:kashpay_pos/app/model/api-response.dart';
 import 'package:kashpay_pos/app/model/transaction.dart';
-import 'package:kashpay_pos/app/model/user.dart';
-import 'package:kashpay_pos/app/model/wallet-transaction.dart';
 
 import '../../model/service.dart';
 
@@ -21,10 +17,10 @@ import '../../model/service.dart';
 class UserFacade with HttpHandlerMixin implements IUserFacade {
 
   @override
-  Future<Either<ServerFailure, Map<String, dynamic>>> verify({required Map<String, dynamic> payload}) async {
+  Future<Either<ServerFailure, Map<String, dynamic>>> activate({required Map<String, dynamic> payload}) async {
     Response? result;
     try {
-      final result = await getIt<UserApiService>().verify(payload);
+      final result = await getIt<UserApiService>().activate(payload);
 
       if (result.isSuccessful) {
         return right(result.body!);
@@ -38,10 +34,10 @@ class UserFacade with HttpHandlerMixin implements IUserFacade {
   }
 
   @override
-  Future<Either<ServerFailure, UserModel>> login({required Map<String, dynamic> payload}) async {
+  Future<Either<ServerFailure, Map<String, dynamic>>> auth({required Map<String, dynamic> payload}) async {
     Response? result;
     try {
-      final result = await getIt<UserApiService>().login(payload);
+      final result = await getIt<UserApiService>().auth(payload);
 
       if (result.isSuccessful) {
         return right(result.body!);
@@ -55,11 +51,10 @@ class UserFacade with HttpHandlerMixin implements IUserFacade {
   }
 
   @override
-  Future<Either<ServerFailure, UserModel>> dashboard({required String serial}) async {
+  Future<Either<ServerFailure, Map<String, dynamic>>> refresh({required Map<String, dynamic> payload}) async {
     Response? result;
     try {
-      print('SERIAL::::: $serial');
-      final result = await getIt<UserApiService>().dashboard(serial);
+      final result = await getIt<UserApiService>().refresh(payload);
 
       if (result.isSuccessful) {
         return right(result.body!);
@@ -73,10 +68,27 @@ class UserFacade with HttpHandlerMixin implements IUserFacade {
   }
 
   @override
-  Future<Either<ServerFailure, ActivityModel>> wallet({required Map<String, String> queries}) async {
+  Future<Either<ServerFailure, Map<String, dynamic>>> me() async {
     Response? result;
     try {
-      final result = await getIt<UserApiService>().wallet(queries);
+      final result = await getIt<UserApiService>().me();
+
+      if (result.isSuccessful) {
+        return right(result.body!);
+      } else {
+        final ApiResponse response = ApiResponse.fromJson(result.error as Map<String, dynamic>);
+        return left(ServerFailure.apiFailure(success: response.success, message: response.message, data: response.data, errors: response.errors));
+      }
+    } catch (e) {
+      return left(ServerFailure.serverError(message: catchExceptions(result, e)));
+    }
+  }
+
+  @override
+  Future<Either<ServerFailure, Map<String, dynamic>>> balance() async {
+    Response? result;
+    try {
+      final result = await getIt<UserApiService>().balance();
 
       if (result.isSuccessful) {
         return right(result.body!);
@@ -90,10 +102,10 @@ class UserFacade with HttpHandlerMixin implements IUserFacade {
   }
 
   @override
-  Future<Either<ServerFailure, List<WalletTransactionModel>>> walletHistory({required Map<String, String> queries}) async {
+  Future<Either<ServerFailure, List<ServiceModel>>> services({String deviceId = ''}) async {
     Response? result;
     try {
-      final result = await getIt<UserApiService>().walletHistory(queries);
+      final result = await getIt<UserApiService>().menu();
 
       if (result.isSuccessful) {
         return right(result.body!);
@@ -105,16 +117,27 @@ class UserFacade with HttpHandlerMixin implements IUserFacade {
       return left(ServerFailure.serverError(message: catchExceptions(result, e)));
     }
   }
-
 
   @override
   Future<Either<ServerFailure, List<TransactionModel>>> history({required Map<String, String> queries}) async {
     Response? result;
     try {
-      final result = await getIt<UserApiService>().history(queries);
+      // Translate the legacy page/perPage paging into the device API's limit/offset.
+      final page = int.tryParse(queries['page'] ?? '1') ?? 1;
+      final perPage = int.tryParse(queries['perPage'] ?? queries['per_page'] ?? '50') ?? 50;
+      final apiQueries = <String, dynamic>{
+        'limit': '$perPage',
+        'offset': '${(page - 1) * perPage}',
+      };
+
+      final result = await getIt<UserApiService>().transactions(apiQueries);
 
       if (result.isSuccessful) {
-        return right(result.body!);
+        final body = result.body ?? {};
+        final data = (body['data'] ?? body) as Map<String, dynamic>;
+        final rows = (data['transactions'] as List?) ?? const [];
+        final items = rows.map<TransactionModel>((r) => _toTransaction(r as Map<String, dynamic>)).toList();
+        return right(items);
       } else {
         final ApiResponse response = ApiResponse.fromJson(result.error as Map<String, dynamic>);
         return left(ServerFailure.apiFailure(success: response.success, message: response.message, data: response.data));
@@ -124,222 +147,33 @@ class UserFacade with HttpHandlerMixin implements IUserFacade {
     }
   }
 
-  @override
-  Future<Either<ServerFailure, List<ServiceModel>>> services({required String deviceId}) async {
-    Response? result;
-    try {
-      final result = await getIt<UserApiService>().services(deviceId);
-
-      if (result.isSuccessful) {
-        return right(result.body!);
-      } else {
-        final ApiResponse response = ApiResponse.fromJson(result.error as Map<String, dynamic>);
-        return left(ServerFailure.apiFailure(success: response.success, message: response.message, data: response.data));
-      }
-    } catch (e) {
-      return left(ServerFailure.serverError(message: catchExceptions(result, e)));
-    }
-  }
-
-
-  @override
-  Future<Either<ServerFailure, Map<String, dynamic>>> update({required Map<String, dynamic> payload}) async {
-    Response? result;
-    try {
-      final result = await getIt<UserApiService>().update(payload, );
-
-      if (result.isSuccessful) {
-        return right(result.body!);
-      } else {
-        final ApiResponse response = ApiResponse.fromJson(result.error as Map<String, dynamic>);
-        return left(ServerFailure.apiFailure(success: response.success, message: response.message, data: response.data, errors: response.errors));
-      }
-    } catch (e) {
-      return left(ServerFailure.serverError(message: catchExceptions(result, e)));
-    }
-  }
-
-
-  @override
-  Future<Either<ServerFailure, Map<String, dynamic>>> updateAvatar({required Map<String, dynamic> payload}) async {
-    Response? result;
-    try {
-
-      final result = await getIt<UserApiService>().updateAvatar(payload, );
-
-      if (result.isSuccessful) {
-        return right(result.body!);
-      } else {
-        final ApiResponse response = ApiResponse.fromJson(result.error as Map<String, dynamic>);
-        return left(ServerFailure.apiFailure(success: response.success, message: response.message, data: response.data, errors: response.errors));
-      }
-    } catch (e) {
-      return left(ServerFailure.serverError(message: catchExceptions(result, e)));
-    }
-  }
-
-
-  @override
-  Future<Either<ServerFailure, Map<String, dynamic>>> changePassword({required Map<String, dynamic> payload}) async {
-    Response? result;
-    try {
-      final result = await getIt<UserApiService>().changePassword(payload, );
-
-      if (result.isSuccessful) {
-        return right(result.body!);
-      } else {
-        final ApiResponse response = ApiResponse.fromJson(result.error as Map<String, dynamic>);
-        return left(ServerFailure.apiFailure(success: response.success, message: response.message, data: response.data, errors: response.errors));
-      }
-    } catch (e) {
-      return left(ServerFailure.serverError(message: catchExceptions(result, e)));
-    }
-  }
-
-
-  @override
-  Future<Either<ServerFailure, Map<String, dynamic>>> changePin({required Map<String, dynamic> payload, required String route}) async {
-    Response? result;
-    try {
-      final result = await getIt<UserApiService>().changePin(payload, route);
-
-      if (result.isSuccessful) {
-        return right(result.body!);
-      } else {
-        final ApiResponse response = ApiResponse.fromJson(result.error as Map<String, dynamic>);
-        return left(ServerFailure.apiFailure(success: response.success, message: response.message, data: response.data, errors: response.errors));
-      }
-    } catch (e) {
-      return left(ServerFailure.serverError(message: catchExceptions(result, e)));
-    }
+  // Maps a device POS-transaction row into the firmware's TransactionModel for
+  // history rendering. POS transactions are card cashouts; the slug drives the
+  // cashout icon + auto-print path in the receipt screen.
+  TransactionModel _toTransaction(Map<String, dynamic> r) {
+    return TransactionModel(
+      service: ServiceModel(slug: 'cashoutwithdrawal', name: (r['transaction_type'] ?? 'Cashout').toString()),
+      provider: (r['card_type'] ?? '').toString(),
+      amount: double.tryParse('${r['amount']}') ?? 0,
+      charge: double.tryParse('${r['surcharge']}') ?? 0,
+      reference: (r['rrn'] ?? r['id'] ?? '').toString(),
+      stan: (r['stan'] ?? '').toString(),
+      status: (r['status'] ?? '').toString(),
+      responseCode: (r['response_code'] ?? '').toString(),
+      createdAt: (r['created_at'] ?? '').toString(),
+      meta: {
+        'auth_code': r['auth_code'],
+        'card_pan': r['card_pan'],
+        'is_settled': r['is_settled'],
+      },
+    );
   }
 
   @override
-  Future<Either<ServerFailure, Map<String, dynamic>>> updateFcmToken({required Map<String, dynamic> payload}) async {
+  Future<Either<ServerFailure, Map<String, dynamic>>> keyDownload({String processor = ''}) async {
     Response? result;
     try {
-      final result = await getIt<UserApiService>().updateFcmToken(payload, );
-
-      if (result.isSuccessful) {
-        return right(result.body!);
-      } else {
-        final ApiResponse response = ApiResponse.fromJson(result.error as Map<String, dynamic>);
-        return left(ServerFailure.apiFailure(success: response.success, message: response.message, data: response.data, errors: response.errors));
-      }
-    } catch (e) {
-      return left(ServerFailure.serverError(message: catchExceptions(result, e)));
-    }
-  }
-
-
-  @override
-  Future<Either<ServerFailure, Map>> requestOtp({required String phone}) async {
-    Response? result;
-    try {
-      final result = await getIt<UserApiService>().requestOtp(phone);
-
-      if (result.isSuccessful) {
-        return right(result.body!);
-      } else {
-        final ApiResponse response = ApiResponse.fromJson(result.error as Map<String, dynamic>);
-        return left(ServerFailure.apiFailure(success: response.success, message: response.message, data: response.data, errors: response.errors));
-      }
-    } catch (e) {
-      return left(ServerFailure.serverError(message: catchExceptions(result, e)));
-    }
-  }
-
-
-  @override
-  Future<Either<ServerFailure, dynamic>> resetAccount({required Map<String, dynamic> payload}) async {
-    Response? result;
-    try {
-      final result = await getIt<UserApiService>().resetAccount(payload);
-
-      if (result.isSuccessful) {
-        return right(result.body!);
-      } else {
-        final ApiResponse response = ApiResponse.fromJson(result.error as Map<String, dynamic>);
-        return left(ServerFailure.apiFailure(success: response.success, message: response.message, data: response.data, errors: response.errors));
-      }
-    } catch (e) {
-      return left(ServerFailure.serverError(message: catchExceptions(result, e)));
-    }
-  }
-
-  @override
-  Future<Either<ServerFailure, dynamic>> resetPin({required Map<String, dynamic> payload}) async {
-    Response? result;
-    try {
-      final result = await getIt<UserApiService>().resetPin(payload);
-
-      if (result.isSuccessful) {
-        return right(result.body!);
-      } else {
-        final ApiResponse response = ApiResponse.fromJson(result.error as Map<String, dynamic>);
-        return left(ServerFailure.apiFailure(success: response.success, message: response.message, data: response.data, errors: response.errors));
-      }
-    } catch (e) {
-      return left(ServerFailure.serverError(message: catchExceptions(result, e)));
-    }
-  }
-
-  @override
-  Future<Either<ServerFailure, List<KycDto>>> kyc() async {
-    Response? result;
-    try {
-      final result = await getIt<UserApiService>().kyc();
-
-      if (result.isSuccessful) {
-        return right(result.body!);
-      } else {
-        final ApiResponse response = ApiResponse.fromJson(result.error as Map<String, dynamic>);
-        return left(ServerFailure.apiFailure(success: response.success, message: response.message, data: response.data, errors: response.errors));
-      }
-    } catch (e) {
-      return left(ServerFailure.serverError(message: catchExceptions(result, e)));
-    }
-  }
-
-  @override
-  Future<Either<ServerFailure, Map<String, dynamic>>> kycUpgrade({required Map<String, dynamic> payload}) async {
-    Response? result;
-    try {
-      final result = await getIt<UserApiService>().kycUpgrade(payload, );
-
-      if (result.isSuccessful) {
-        return right(result.body!);
-      } else {
-        final ApiResponse response = ApiResponse.fromJson(result.error as Map<String, dynamic>);
-        return left(ServerFailure.apiFailure(success: response.success, message: response.message, data: response.data, errors: response.errors));
-      }
-    } catch (e) {
-      return left(ServerFailure.serverError(message: catchExceptions(result, e)));
-    }
-  }
-
-  @override
-  Future<Either<ServerFailure, Map<String, dynamic>>> userUpgrade({required Map<String, dynamic> payload}) async {
-    Response? result;
-    try {
-      final result = await getIt<UserApiService>().userUpgrade(payload, );
-
-      if (result.isSuccessful) {
-        return right(result.body!);
-      } else {
-        final ApiResponse response = ApiResponse.fromJson(result.error as Map<String, dynamic>);
-        return left(ServerFailure.apiFailure(success: response.success, message: response.message, data: response.data, errors: response.errors));
-      }
-    } catch (e) {
-      return left(ServerFailure.serverError(message: catchExceptions(result, e)));
-    }
-  }
-  
-  @override
-  Future<Either<ServerFailure, Map<String, dynamic>>> keyDownload({required String serial}) async {
-    Response? result;
-    try {
-      final result = await getIt<UserApiService>().keyDownload(serial);
+      final result = await getIt<UserApiService>().keyDownload(processor);
 
       if (result.isSuccessful) {
         return right(result.body!);
@@ -356,7 +190,7 @@ class UserFacade with HttpHandlerMixin implements IUserFacade {
   Future<Either<ServerFailure, Map<String, dynamic>>> cashOut({required Map<String, dynamic> payload}) async {
     Response? result;
     try {
-      final result = await getIt<UserApiService>().cashOut(payload, );
+      final result = await getIt<UserApiService>().cashOut(payload);
 
       if (result.isSuccessful) {
         return right(result.body!);
@@ -369,30 +203,11 @@ class UserFacade with HttpHandlerMixin implements IUserFacade {
     }
   }
 
-
   @override
-  Future<Either<ServerFailure, Map<String, dynamic>>> appUpdate({required Map<String, dynamic> payload}) async {
+  Future<Either<ServerFailure, Map<String, dynamic>>> appUpdate({required String version}) async {
     Response? result;
     try {
-      final result = await getIt<UserApiService>().appUpdate(payload);
-
-      if (result.isSuccessful) {
-        return right(result.body!);
-      } else {
-        final ApiResponse response = ApiResponse.fromJson(result.error as Map<String, dynamic>);
-        return left(ServerFailure.apiFailure(success: response.success, message: response.message, data: response.data, errors: response.errors));
-      }
-    } catch (e) {
-      return left(ServerFailure.serverError(message: catchExceptions(result, e)));
-    }
-  }
-
-
-  @override
-  Future<Either<ServerFailure, Map<String, dynamic>>> downloadCount({required Map<String, dynamic> payload}) async {
-    Response? result;
-    try {
-      final result = await getIt<UserApiService>().download(payload);
+      final result = await getIt<UserApiService>().appUpdate(version);
 
       if (result.isSuccessful) {
         return right(result.body!);
@@ -410,23 +225,6 @@ class UserFacade with HttpHandlerMixin implements IUserFacade {
     Response? result;
     try {
       final result = await getIt<UserApiService>().webToken();
-
-      if (result.isSuccessful) {
-        return right(result.body!);
-      } else {
-        final ApiResponse response = ApiResponse.fromJson(result.error as Map<String, dynamic>);
-        return left(ServerFailure.apiFailure(success: response.success, message: response.message, data: response.data, errors: response.errors));
-      }
-    } catch (e) {
-      return left(ServerFailure.serverError(message: catchExceptions(result, e)));
-    }
-  }
-
-  @override
-  Future<Either<ServerFailure, TransactionModel>> requeryTransaction({required String reference}) async {
-    Response? result;
-    try {
-      final result = await getIt<UserApiService>().requeryTransaction(reference);
 
       if (result.isSuccessful) {
         return right(result.body!);

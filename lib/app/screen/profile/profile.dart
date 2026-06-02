@@ -27,7 +27,6 @@ import 'package:kashpay_pos/app/widget/app-nav-bar.dart';
 import 'package:kashpay_pos/app/widget/app-update.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:recase/recase.dart';
 import 'package:change_case/change_case.dart';
 import 'package:responsive_sizer/responsive_sizer.dart';
 import 'package:toastification/toastification.dart';
@@ -169,12 +168,7 @@ class ProfileScreenState extends ConsumerState<ProfileScreen> {
       ref.read(loadingProvider.notifier).show(context, 'Checking for update...');
 
       final packageInfo = await PackageInfo.fromPlatform();
-      final payload = {
-        'version': packageInfo.version,
-        'device': ENV.device.snakeCase.toUpperCase()
-      };
-
-      final response = await getIt<IUserFacade>().appUpdate(payload: payload);
+      final response = await getIt<IUserFacade>().appUpdate(version: packageInfo.version);
 
       if (!mounted) return;
 
@@ -249,7 +243,7 @@ class ProfileScreenState extends ConsumerState<ProfileScreen> {
       rightIcon: GestureDetector(
         onTap: () {
           ref.read(userProvider.notifier).logout();
-          context.go('/login');
+          context.go('/activate');
         },
         child: SvgPicture.asset(
           Asset.logout,
@@ -583,13 +577,6 @@ class _ProfileMenuSection extends ConsumerWidget {
             icon: Asset.profile,
             iconColor: primaryColour[5] ?? primaryColour,
             onTap: () => context.push('/profile/personal_details'),
-          ),
-          _buildDivider(),
-          _buildMenuItem(
-            title: "KYC Upgrade",
-            icon: Asset.edit,
-            iconColor: yellowColour[4] ?? yellowColour,
-            onTap: () => context.push('/kyc'),
           ),
           _buildDivider(),
           _buildMenuItem(

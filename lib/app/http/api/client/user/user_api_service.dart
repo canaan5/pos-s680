@@ -2,100 +2,87 @@ import 'dart:io';
 
 import 'package:chopper/chopper.dart';
 import 'package:http/io_client.dart' as http;
-import 'package:kashpay_pos/app/dto/kyc.dart';
 import 'package:kashpay_pos/app/env.dart';
 import 'package:kashpay_pos/app/http/helper/converter.dart';
 import 'package:kashpay_pos/app/http/helper/my-interceptor.dart';
-import 'package:kashpay_pos/app/model/activity.dart';
 import 'package:kashpay_pos/app/model/api-response.dart';
 import 'package:kashpay_pos/app/model/service.dart';
-import 'package:kashpay_pos/app/model/transaction.dart';
-import 'package:kashpay_pos/app/model/user.dart';
-import 'package:kashpay_pos/app/model/wallet-transaction.dart';
 import 'package:pretty_chopper_logger/pretty_chopper_logger.dart';
 
 part 'user_api_service.chopper.dart';
 
 
-@ChopperApi(baseUrl: '${ENV.baseUrl}/v1')
+// Device-facing POS API on the cashbridgepay backend. A physical terminal
+// authenticates by hardware serial + device secret (no human JWT / X-Business-ID);
+// the owning business is derived from the device token. All routes are rooted at
+// ENV.deviceApi (/v1/business/pos). See
+// backend/docs/pos_terminal_device_integration_milestones.md.
+@ChopperApi(baseUrl: '${ENV.baseUrl}${ENV.deviceApi}')
 abstract class UserApiService extends ChopperService {
-  //******************************** HTTP REQUESTS ********************************** */
+  //******************************** AUTH / LIFECYCLE ********************************** */
 
-  @Post(path: '/verify')
-  Future<Response<Map<String, dynamic>>> verify(@body Map<String, dynamic> data);
+  // First boot: bind a delivered terminal to its provisioned record using the
+  // one-time activation code. Returns device_secret (once) + tokens + terminal.
+  // body: { serial_number, activation_code }
+  @Post(path: '/activate')
+  Future<Response<Map<String, dynamic>>> activate(@body Map<String, dynamic> data);
 
+  // Subsequent boots: authenticate with serial + stored device secret.
+  // body: { serial_number, device_secret }
   @Post(path: '/auth')
-  Future<Response<UserModel>> login(@body Map<String, dynamic> data);
+  Future<Response<Map<String, dynamic>>> auth(@body Map<String, dynamic> data);
 
-  @Get(path: '/request-otp/{phone}')
-  Future<Response<Map>> requestOtp(@Path() String phone);
+  // Exchange a device refresh token for a fresh access token.
+  // body: { refresh_token }
+  @Post(path: '/auth/refresh')
+  Future<Response<Map<String, dynamic>>> refresh(@body Map<String, dynamic> data);
 
-  @Post(path: '/reset-password')
-  Future<Response<Map>> resetAccount(@body Map<String, dynamic> payload);
+  //******************************** TERMINAL DATA ********************************** */
 
-  @Post(path: '/pin-reset')
-  Future<Response<Map>> resetPin(@body Map<String, dynamic> payload);
+  // This terminal's own record (identity + status). Replaces legacy /dashboard.
+  @Get(path: '/me')
+  Future<Response<Map<String, dynamic>>> me();
 
-  @Get(path: '/dashboard?channel=POS')
-  Future<Response<UserModel>> dashboard(@Query('serial') String serial);
+  // The owning-business wallet balance (the account cashout/VAS debit).
+  @Get(path: '/balance')
+  Future<Response<Map<String, dynamic>>> balance();
 
-  @Get(path: '/terminal/menu')
-  Future<Response<List<ServiceModel>>> services(@header String deviceId);
+  // The terminal's services menu (filtered by the admin service gate).
+  @Get(path: '/menu')
+  Future<Response<List<ServiceModel>>> menu();
 
-  @Get(path: '/wallet/stats')
-  Future<Response<ActivityModel>> wallet(@queryMap Map<String, String> queries);
-
-  @Get(path: '/wallet/transactions')
-  Future<Response<List<WalletTransactionModel>>> walletHistory(@queryMap Map<String, String> queries);
-
+  // This terminal's transaction history. queries: { limit, offset }
   @Get(path: '/transactions')
-  Future<Response<List<TransactionModel>>> history(@queryMap Map<String, String> queries);
+  Future<Response<Map<String, dynamic>>> transactions(@queryMap Map<String, dynamic> queries);
 
-  @Post(path: '/profile')
-  Future<Response<Map<String, dynamic>>> update(@body Map<String, dynamic> payload);
+  //******************************** CARD CASHOUT (ISO 8583) ********************************** */
 
-  @Post(path: '/profile/photo-upload')
-  Future<Response<Map<String, dynamic>>> updateAvatar(@body Map<String, dynamic> file);
-
-  @Patch(path: '/user/change-password')
-  Future<Response<Map<String, dynamic>>> changePassword(@body Map<String, dynamic> payload);
-
-  @Post(path: '{route}')
-  Future<Response<Map<String, dynamic>>> changePin(@body Map<String, dynamic> payload, @Path() String route);
-
-  @Patch(path: '/user/fcm-token')
-  Future<Response<Map<String, dynamic>>> updateFcmToken(@body Map<String, dynamic> payload);
-
-  @Get(path: '/kyc/all')
-  Future<Response<List<KycDto>>> kyc();
-
-  @Post(path: '/kyc/upgrade')
-  Future<Response<Map<String, dynamic>>> kycUpgrade(@body Map<String, dynamic> payload);
-
-  @Post(path: '/user/upgrade')
-  Future<Response<Map<String, dynamic>>> userUpgrade(@body Map<String, dynamic> data);
-
-  @Get(path: '/key-download/{serial}')
-  Future<Response<Map<String, dynamic>>> keyDownload(@Path() String serial);
-
-  @Post(path: '/services/card/purchase')
+  // Native card cashout. body carries the EMV/track data captured by the
+  // reader: { idempotency_key, amount_minor, fee_minor, pan, track2, pin_block,
+  // expiry, icc_data, processor? }.
+  @Post(path: '/cashouts')
   Future<Response<Map<String, dynamic>>> cashOut(@body Map<String, dynamic> data);
 
-  @Post(path: '/app-update/check')
-  Future<Response<Map<String, dynamic>>> appUpdate(@body Map<String, dynamic> data);
+  //******************************** REMOTE KEY INJECTION ********************************** */
 
-  @Post(path: '/app-update/download')
-  Future<Response<Map<String, dynamic>>> download(@body Map<String, dynamic> data);
+  // RKI: the terminal's TID/MID + TMK/TSK/TPK enciphered under the firmware
+  // transport key (comKey). processor optional (routing resolves when empty).
+  @Get(path: '/keys')
+  Future<Response<Map<String, dynamic>>> keyDownload(@Query('processor') String processor);
 
-  @Post(path: '/transactions/{reference}/requery', optionalBody: true)
-  Future<Response<TransactionModel>> requeryTransaction(@Path() String reference);
+  //******************************** OTA / REALTIME ********************************** */
 
+  // Whether a firmware/app update is available for the given current version.
+  @Get(path: '/app-update')
+  Future<Response<Map<String, dynamic>>> appUpdate(@Query('version') String version);
+
+  // Centrifugo connection token + the terminal's print_/inflow_ channels + url.
   @Get(path: '/ws-token')
   Future<Response<Map<String, dynamic>>> webToken();
 
 
   static UserApiService create() {
-    Uri uri = Uri.parse('${ENV.baseUrl}/v1');
+    Uri uri = Uri.parse('${ENV.baseUrl}${ENV.deviceApi}');
 
     final client = ChopperClient(
       baseUrl: uri,
@@ -106,12 +93,7 @@ abstract class UserApiService extends ChopperService {
         _$UserApiService(),
       ],
       converter: const JsonSerializableConverter({
-        UserModel: UserModel.fromJsonFactory,
-        TransactionModel: TransactionModel.fromJsonFactory,
-        KycDto: KycDto.fromJsonFactory,
         ServiceModel: ServiceModel.fromJsonFactory,
-        ActivityModel: ActivityModel.fromJsonFactory,
-        WalletTransactionModel: WalletTransactionModel.fromJsonFactory,
       }),
       errorConverter: const JsonSerializableConverter({
         ApiResponse: ApiResponse.fromJsonFactory,
@@ -126,7 +108,3 @@ abstract class UserApiService extends ChopperService {
     return _$UserApiService(client);
   }
 }
-// log('req:: ${$request}');
-// var r = client.send<UserModel, UserModel>($request);
-// r.then((v) => print(v));
-// return r;

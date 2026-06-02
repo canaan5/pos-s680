@@ -6,11 +6,8 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:kashpay_pos/app/contract/i_user_facade.dart';
-import 'package:kashpay_pos/app/di/service_locator.dart';
 import 'package:kashpay_pos/app/prefs.dart';
 import 'package:kashpay_pos/app/provider/app.dart';
-import 'package:kashpay_pos/app/provider/loading.dart';
 import 'package:kashpay_pos/app/utils/app-colors.dart';
 import 'package:kashpay_pos/app/utils/app-dialog.dart';
 import 'package:kashpay_pos/app/utils/app.dart';
@@ -19,8 +16,6 @@ import 'package:kashpay_pos/app/widget/button.dart';
 import 'package:pin_code_fields/pin_code_fields.dart';
 import 'package:responsive_sizer/responsive_sizer.dart';
 import 'package:toastification/toastification.dart';
-
-import '../../../provider/user.dart';
 
 
 class ChangePinScreen extends ConsumerStatefulWidget {
@@ -67,45 +62,23 @@ class ChangePinState extends ConsumerState<ChangePinScreen> {
       return;
     }
 
-    Map<String, dynamic> payload = {
-      "current_pin": pin,
-      "pin": newPin,
-      "confirm_pin": cNewPin,
-    };
-    String route = 'terminal/reset/pin';
+    // Transaction PIN is local-only operator gating (no device API for PINs):
+    // verify the current PIN against secure storage, then store the new one.
+    const storage = FlutterSecureStorage();
+    final io = AppUtil.getIOSOptions();
+    final ao = AppUtil.getAndroidOptions();
 
-    ref.read(loadingProvider.notifier).show(context, 'Updating PIN, Please wait...');
+    final currentPin = await storage.read(key: Prefs.pin, iOptions: io, aOptions: ao);
+    if (currentPin != null && currentPin.isNotEmpty && currentPin != pin) {
+      AppDialog.showToast(context, ToastificationType.error, 'Current PIN is incorrect');
+      return;
+    }
 
-    await getIt<IUserFacade>().changePin(payload: payload, route: route).then((response) {response
-        .fold(
-            (failure) {
+    await storage.write(key: Prefs.pin, value: newPin, iOptions: io, aOptions: ao);
 
-          ref.read(loadingProvider.notifier).hide(context);
+    AppDialog.showToast(context, ToastificationType.success, 'PIN updated');
 
-          failure.map(
-              serverError: (e) {
-                AppDialog.showToast(context, ToastificationType.error, e.message);
-              },
-              apiFailure: (e) {
-                AppDialog.showToast(context, ToastificationType.error, e.message!);
-              }
-          );
-        }, (data) async {
-      ref.read(loadingProvider.notifier).hide(context);
-
-      AppDialog.showToast(context, ToastificationType.success, data['message']);
-
-      FlutterSecureStorage storage = const FlutterSecureStorage();
-      await storage.write(
-        key: Prefs.pin,
-        value: newPin,
-        iOptions: AppUtil.getIOSOptions(),
-        aOptions: AppUtil.getAndroidOptions(),
-      );
-
-      context.pop();
-    });
-    });
+    if (mounted) context.pop();
   }
 
   @override

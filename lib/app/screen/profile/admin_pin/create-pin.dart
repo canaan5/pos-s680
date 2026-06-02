@@ -6,10 +6,6 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:kashpay_pos/app/contract/i_user_facade.dart';
-import 'package:kashpay_pos/app/di/service_locator.dart';
-import 'package:kashpay_pos/app/prefs.dart';
-import 'package:kashpay_pos/app/provider/loading.dart';
 import 'package:kashpay_pos/app/utils/app-colors.dart';
 import 'package:kashpay_pos/app/utils/app-dialog.dart';
 import 'package:kashpay_pos/app/utils/app.dart';
@@ -40,11 +36,7 @@ class CreateAdminPinState extends ConsumerState<CreateAdminPin> {
 
 
   Future<void> submit() async {
-    var user = ref.watch(userProvider);
-
-    String pin = '0000';
     String newPin = newPinCtrl.text;
-    String cNewPin = cNewPinCtrl.text;
 
     if ( newPin.isEmpty ) {
       AppDialog.showToast(context, ToastificationType.error, 'New PIN is required');
@@ -64,55 +56,13 @@ class CreateAdminPinState extends ConsumerState<CreateAdminPin> {
       return;
     }
 
-    String serial = user.serial;
+    // Admin PIN gates admin functions locally on the device; there is no device
+    // API for PINs, so it is stored locally and persisted across restarts.
+    ref.read(userProvider.notifier).persistAdminPin(newPin);
 
-    String? password = await storage.read(
-      key: Prefs.password,
-      iOptions: AppUtil.getIOSOptions(),
-      aOptions: AppUtil.getAndroidOptions(),
-    );
+    AppDialog.showToast(context, ToastificationType.success, 'Admin PIN created');
 
-
-    Map<String, dynamic> payload = {
-        "current_admin_pin": pin,
-        "admin_pin": newPin,
-        "confirm_admin_pin": cNewPin,
-    };
-
-    String route = 'terminal/change/admin-pin';
-
-    ref.read(loadingProvider.notifier).show(context, 'Creating Admin PIN, Please wait...');
-
-    await getIt<IUserFacade>().changePin(payload: payload, route: route).then((response) {response
-        .fold(
-            (failure) {
-
-          ref.read(loadingProvider.notifier).hide(context);
-
-          failure.map(
-              serverError: (e) {
-                AppDialog.showToast(context, ToastificationType.error, e.message);
-              },
-              apiFailure: (e) {
-                AppDialog.showToast(context, ToastificationType.error, e.message!);
-              }
-          );
-        }, (data) async {
-
-      ref.read(loadingProvider.notifier).hide(context);
-
-      Map<String, dynamic> payload = {
-        'serial': serial,
-        'password': password,
-      };
-
-      ref.read(userProvider.notifier).refreshLogin(payload);
-
-      AppDialog.showToast(context, ToastificationType.success, data['message']);
-
-      context.pop('/login');
-    });
-    });
+    if (mounted) context.pop();
   }
 
   @override

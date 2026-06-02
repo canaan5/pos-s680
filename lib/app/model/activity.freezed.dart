@@ -31,12 +31,8 @@ mixin _$ActivityModel {
       throw _privateConstructorUsedError;
   String get filter => throw _privateConstructorUsedError;
 
-  /// Serializes this ActivityModel to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
-
-  /// Create a copy of ActivityModel
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   $ActivityModelCopyWith<ActivityModel> get copyWith =>
       throw _privateConstructorUsedError;
 }
@@ -68,8 +64,6 @@ class _$ActivityModelCopyWithImpl<$Res, $Val extends ActivityModel>
   // ignore: unused_field
   final $Res Function($Val) _then;
 
-  /// Create a copy of ActivityModel
-  /// with the given fields replaced by the non-null parameter values.
   @pragma('vm:prefer-inline')
   @override
   $Res call({
@@ -146,8 +140,6 @@ class __$$ActivityModelImplCopyWithImpl<$Res>
       _$ActivityModelImpl _value, $Res Function(_$ActivityModelImpl) _then)
       : super(_value, _then);
 
-  /// Create a copy of ActivityModel
-  /// with the given fields replaced by the non-null parameter values.
   @pragma('vm:prefer-inline')
   @override
   $Res call({
@@ -274,7 +266,7 @@ class _$ActivityModelImpl implements _ActivityModel {
             (identical(other.filter, filter) || other.filter == filter));
   }
 
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   @override
   int get hashCode => Object.hash(
       runtimeType,
@@ -287,9 +279,7 @@ class _$ActivityModelImpl implements _ActivityModel {
       const DeepCollectionEquality().hash(_transactions),
       filter);
 
-  /// Create a copy of ActivityModel
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   @override
   @pragma('vm:prefer-inline')
   _$$ActivityModelImplCopyWith<_$ActivityModelImpl> get copyWith =>
@@ -334,11 +324,8 @@ abstract class _ActivityModel implements ActivityModel {
   List<WalletTransactionModel> get transactions;
   @override
   String get filter;
-
-  /// Create a copy of ActivityModel
-  /// with the given fields replaced by the non-null parameter values.
   @override
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   _$$ActivityModelImplCopyWith<_$ActivityModelImpl> get copyWith =>
       throw _privateConstructorUsedError;
 }

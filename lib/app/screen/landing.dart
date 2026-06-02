@@ -158,8 +158,8 @@ class _OnBoardingScreenState extends ConsumerState<LandingScreen> {
               Padding(
                 padding: EdgeInsets.symmetric(horizontal: 7.w),
                 child: Button(
-                    onPressed: () => context.go('/login'),
-                    text: "Sign In"
+                    onPressed: () => context.go('/activate'),
+                    text: "Activate"
                 ),
               ),
 

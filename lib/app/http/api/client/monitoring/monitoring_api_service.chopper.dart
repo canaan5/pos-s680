@@ -19,7 +19,8 @@ final class _$MonitoringApiService extends MonitoringApiService {
 
   @override
   Future<Response<Map<String, dynamic>>> serviceMonitoring(String period) {
-    final Uri $url = Uri.parse('https://api.kashpay.ng/v1/monitoring/services');
+    final Uri $url =
+        Uri.parse('https://api.cashbridgepay.com/v1/monitoring/services');
     final Map<String, dynamic> $params = <String, dynamic>{'period': period};
     final Request $request = Request(
       'GET',
@@ -32,7 +33,8 @@ final class _$MonitoringApiService extends MonitoringApiService {
 
   @override
   Future<Response<Map<String, dynamic>>> networkMonitoring(String period) {
-    final Uri $url = Uri.parse('https://api.kashpay.ng/v1/monitoring/network');
+    final Uri $url =
+        Uri.parse('https://api.cashbridgepay.com/v1/monitoring/network');
     final Map<String, dynamic> $params = <String, dynamic>{'period': period};
     final Request $request = Request(
       'GET',

@@ -18,9 +18,7 @@ final _privateConstructorUsedError = UnsupportedError(
 mixin _$AppModel {
   ThemeMode get theme => throw _privateConstructorUsedError;
 
-  /// Create a copy of AppModel
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   $AppModelCopyWith<AppModel> get copyWith =>
       throw _privateConstructorUsedError;
 }
@@ -43,8 +41,6 @@ class _$AppModelCopyWithImpl<$Res, $Val extends AppModel>
   // ignore: unused_field
   final $Res Function($Val) _then;
 
-  /// Create a copy of AppModel
-  /// with the given fields replaced by the non-null parameter values.
   @pragma('vm:prefer-inline')
   @override
   $Res call({
@@ -78,8 +74,6 @@ class __$$AppModelImplCopyWithImpl<$Res>
       _$AppModelImpl _value, $Res Function(_$AppModelImpl) _then)
       : super(_value, _then);
 
-  /// Create a copy of AppModel
-  /// with the given fields replaced by the non-null parameter values.
   @pragma('vm:prefer-inline')
   @override
   $Res call({
@@ -119,9 +113,7 @@ class _$AppModelImpl implements _AppModel {
   @override
   int get hashCode => Object.hash(runtimeType, theme);
 
-  /// Create a copy of AppModel
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   @override
   @pragma('vm:prefer-inline')
   _$$AppModelImplCopyWith<_$AppModelImpl> get copyWith =>
@@ -133,11 +125,8 @@ abstract class _AppModel implements AppModel {
 
   @override
   ThemeMode get theme;
-
-  /// Create a copy of AppModel
-  /// with the given fields replaced by the non-null parameter values.
   @override
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   _$$AppModelImplCopyWith<_$AppModelImpl> get copyWith =>
       throw _privateConstructorUsedError;
 }

@@ -53,10 +53,6 @@ class PinScreenState extends ConsumerState<PinScreen> {
                   child: ListView(
                     children: [
                       _customRow(Asset.key, 'Change Pin', '/pin/change-pin'),
-
-                      Gap(1.h),
-
-                      _customRow(Asset.lock, 'Reset Pin', '/pin/reset-pin'),
                     ],
                   ),
                 )

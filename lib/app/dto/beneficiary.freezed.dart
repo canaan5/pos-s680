@@ -31,12 +31,8 @@ mixin _$BeneficiaryDto {
   double get amount => throw _privateConstructorUsedError;
   bool get selected => throw _privateConstructorUsedError;
 
-  /// Serializes this BeneficiaryDto to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
-
-  /// Create a copy of BeneficiaryDto
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   $BeneficiaryDtoCopyWith<BeneficiaryDto> get copyWith =>
       throw _privateConstructorUsedError;
 }
@@ -70,8 +66,6 @@ class _$BeneficiaryDtoCopyWithImpl<$Res, $Val extends BeneficiaryDto>
   // ignore: unused_field
   final $Res Function($Val) _then;
 
-  /// Create a copy of BeneficiaryDto
-  /// with the given fields replaced by the non-null parameter values.
   @pragma('vm:prefer-inline')
   @override
   $Res call({
@@ -160,8 +154,6 @@ class __$$BeneficiaryDtoImplCopyWithImpl<$Res>
       _$BeneficiaryDtoImpl _value, $Res Function(_$BeneficiaryDtoImpl) _then)
       : super(_value, _then);
 
-  /// Create a copy of BeneficiaryDto
-  /// with the given fields replaced by the non-null parameter values.
   @pragma('vm:prefer-inline')
   @override
   $Res call({
@@ -298,14 +290,12 @@ class _$BeneficiaryDtoImpl implements _BeneficiaryDto {
                 other.selected == selected));
   }
 
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   @override
   int get hashCode => Object.hash(runtimeType, service, provider, name,
       accountNumber, accountNo, bank, code, recipient, amount, selected);
 
-  /// Create a copy of BeneficiaryDto
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   @override
   @pragma('vm:prefer-inline')
   _$$BeneficiaryDtoImplCopyWith<_$BeneficiaryDtoImpl> get copyWith =>
@@ -356,11 +346,8 @@ abstract class _BeneficiaryDto implements BeneficiaryDto {
   double get amount;
   @override
   bool get selected;
-
-  /// Create a copy of BeneficiaryDto
-  /// with the given fields replaced by the non-null parameter values.
   @override
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   _$$BeneficiaryDtoImplCopyWith<_$BeneficiaryDtoImpl> get copyWith =>
       throw _privateConstructorUsedError;
 }

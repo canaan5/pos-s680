@@ -1,10 +1,7 @@
 import 'package:go_router/go_router.dart';
+import 'package:kashpay_pos/app/screen/auth/activate.dart';
 import 'package:kashpay_pos/app/screen/auth/enable-biometry.dart';
-import 'package:kashpay_pos/app/screen/auth/login.dart';
-import 'package:kashpay_pos/app/screen/auth/register/verify-account.dart';
-import 'package:kashpay_pos/app/screen/auth/reset-password.dart';
 import 'package:kashpay_pos/app/screen/history.dart';
-import 'package:kashpay_pos/app/screen/kyc/kyc.dart';
 import 'package:kashpay_pos/app/screen/landing.dart';
 import 'package:kashpay_pos/app/screen/loader.dart';
 import 'package:kashpay_pos/app/screen/nav.dart';
@@ -13,13 +10,10 @@ import 'package:kashpay_pos/app/screen/print-manager.dart';
 import 'package:kashpay_pos/app/screen/profile/admin_pin/admin-pin.dart';
 import 'package:kashpay_pos/app/screen/profile/admin_pin/change-admin-pin.dart';
 import 'package:kashpay_pos/app/screen/profile/admin_pin/create-pin.dart';
-import 'package:kashpay_pos/app/screen/profile/change-password.dart';
 import 'package:kashpay_pos/app/screen/profile/transaction_pin/change-pin.dart';
 import 'package:kashpay_pos/app/screen/profile/personal_details.dart';
 import 'package:kashpay_pos/app/screen/profile/profile.dart';
 import 'package:kashpay_pos/app/screen/profile/transaction_pin/pin_screen.dart';
-import 'package:kashpay_pos/app/screen/profile/transaction_pin/reset_pin.dart';
-import 'package:kashpay_pos/app/screen/profile/update-profile.dart';
 import 'package:kashpay_pos/app/screen/service/airtime.dart';
 import 'package:kashpay_pos/app/screen/service/betting.dart';
 import 'package:kashpay_pos/app/screen/service/cable-tv.dart';
@@ -28,10 +22,7 @@ import 'package:kashpay_pos/app/screen/service/confirm-transaction.dart';
 import 'package:kashpay_pos/app/screen/service/data.dart';
 import 'package:kashpay_pos/app/screen/service/electricity.dart';
 import 'package:kashpay_pos/app/screen/service/transfer.dart';
-import 'package:kashpay_pos/app/screen/monitoring/network_monitoring.dart';
-import 'package:kashpay_pos/app/screen/monitoring/service_monitoring.dart';
 import 'package:kashpay_pos/app/screen/transaction-detail.dart';
-import 'package:kashpay_pos/app/screen/wallet-history.dart';
 import 'package:kashpay_pos/app/utils/app.dart';
 import 'package:kashpay_pos/app/model/transaction.dart';
 
@@ -39,34 +30,24 @@ final GoRouter router = GoRouter(routes: [
   GoRoute(path: "/", builder: (context, state) => const AppNavScreen()),
   GoRoute(path: '/loader', builder: (context, state) => const LoaderScreen()),
   GoRoute(path: '/landing', builder: (context, state) => const LandingScreen()),
-  // Account activation/verification (OTP) — reached from login when an existing account is inactive
-  GoRoute(path: '/signup/verify', builder: (context, state) => const VerifyAccountScreen()),
-  GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
-  GoRoute(path: '/reset-password', builder: (context, state) => const ResetPasswordScreen()),
+  // Device activation / silent device-secret auth (replaces password login).
+  GoRoute(path: '/activate', builder: (context, state) => const ActivationScreen()),
   GoRoute(path: '/enable-biometry', builder: (context, state) => const EnableBiometryScreen()),
 
   GoRoute(path: '/notification', builder: (context, state) => const NotificationScreen()),
   GoRoute(path: '/history', builder: (context, state) => const HistoryScreen()),
-  GoRoute(path: '/wallet-history', builder: (context, state) => const WalletHistoryScreen()),
 
-  // Transaction Pin
+  // Transaction Pin (local app gating)
   GoRoute(path: '/pin', builder: (context, state) => const PinScreen()),
   GoRoute(path: '/admin-pin', builder: (context, state) => const AdminPinScreen()),
   GoRoute(path: '/pin/change-pin', builder: (context, state) => const ChangePinScreen()),
   GoRoute(path: '/admin/create-pin', builder: (context, state) => const CreateAdminPin()),
   GoRoute(path: '/admin/change-pin', builder: (context, state) => const ChangeAdminPin()),
-  GoRoute(path: '/pin/reset-pin', builder: (context, state) => const ResetPinScreen()),
 
   // Profile
   GoRoute(path: '/profile', builder: (context, state) => const ProfileScreen()),
   GoRoute(path: '/print-manager', builder: (context, state) => const PrintManagerScreen()),
   GoRoute(path: '/profile/personal_details', builder: (context, state) => const PersonalDetailsScreen()),
-  GoRoute(path: '/profile/edit', builder: (context, state) => const ProfileEditScreen()),
-  GoRoute(path: '/profile/change-password', builder: (context, state) => const ChangePasswordScreen()),
-  GoRoute(path: '/profile/change-pin', builder: (context, state) => const ChangePinScreen()),
-
-  // KYC
-  GoRoute(path: '/kyc', builder: (context, state) => const KycScreen()),
 
   // Services
   GoRoute(path: '/airtime', builder: (context, state) => const AirtimeScreen()),
@@ -78,9 +59,6 @@ final GoRouter router = GoRouter(routes: [
   GoRoute(path: '/confirm-transaction', builder: (context, state) => const ConfirmTransaction()),
   GoRoute(path: '/cashout', builder: (context, state) => const Cashout()),
 
-  // Monitoring
-  GoRoute(path: '/service-monitoring', builder: (context, state) => const ServiceMonitoringScreen()),
-  GoRoute(path: '/network-monitoring', builder: (context, state) => const NetworkMonitoringScreen()),
   GoRoute(
     path: '/receipt',
     builder: (context, state) {

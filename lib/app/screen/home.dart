@@ -21,7 +21,6 @@ import 'package:kashpay_pos/app/widget/transaction-list.dart';
 import 'package:kashpay_pos/app/widget/wallet_card.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:permission_handler/permission_handler.dart';
-import 'package:recase/recase.dart';
 import 'package:responsive_sizer/responsive_sizer.dart';
 import 'package:toastification/toastification.dart';
 
@@ -144,11 +143,12 @@ class HomeState extends ConsumerState<HomeScreen> with AutomaticKeepAliveClientM
         });
       }
 
-      final response = await getIt<IUserFacade>().dashboard(serial: ref.watch(userProvider).serial);
-
+      // Terminal identity (/me) + owning-business wallet balance (/balance)
+      // together replace the legacy /dashboard payload.
+      final meRes = await getIt<IUserFacade>().me();
       if (!mounted) return;
 
-      response.fold(
+      meRes.fold(
         (failure) {
           if (mounted) {
             setState(() {
@@ -169,14 +169,23 @@ class HomeState extends ConsumerState<HomeScreen> with AutomaticKeepAliveClientM
             }
           );
         },
-        (success) async {
+        (success) {
           if (mounted) {
             setState(() {
               loading = false;
             });
-            ref.read(userProvider.notifier).onDashboard(success);
+            ref.read(userProvider.notifier).onTerminal((success['data'] ?? success) as Map<String, dynamic>);
           }
         }
+      );
+
+      final balRes = await getIt<IUserFacade>().balance();
+      if (!mounted) return;
+      balRes.fold(
+        (failure) {},
+        (success) {
+          ref.read(userProvider.notifier).applyBalance((success['data'] ?? success) as Map<String, dynamic>);
+        },
       );
     } catch (e) {
       if (mounted) {
@@ -236,12 +245,7 @@ class HomeState extends ConsumerState<HomeScreen> with AutomaticKeepAliveClientM
       final packageInfo = await PackageInfo.fromPlatform();
       final version = packageInfo.version;
 
-      final payload = {
-        'version': version,
-        'device': ENV.device.snakeCase.toUpperCase()
-      };
-
-      final response = await getIt<IUserFacade>().appUpdate(payload: payload);
+      final response = await getIt<IUserFacade>().appUpdate(version: version);
 
       if (!mounted) return;
 

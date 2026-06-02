@@ -20,14 +20,19 @@ class WebSocketService {
   late Client _client;
   final Map<String, Subscription> _subscriptions = {};
 
-  final String _url = "ws://54.166.0.113:8000/connection/websocket?format=protobuf";
+  // Fallback Centrifugo endpoint; overridden by the url the backend returns
+  // from GET /v1/business/pos/ws-token.
+  String _url = "ws://54.166.0.113:8000/connection/websocket?format=protobuf";
 
   bool _isConnected = false;
   UserModel? _user;
 
-  void connect(String token, List<String> channels, UserModel user) {
+  void connect(String token, List<String> channels, UserModel user, {String? url}) {
 
     _user = user;
+    if (url != null && url.isNotEmpty) {
+      _url = url;
+    }
     _client = createClient(
       _url,
       ClientConfig(token: token),

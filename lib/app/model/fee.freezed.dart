@@ -27,12 +27,8 @@ mixin _$FeeModel {
   double get minAmount => throw _privateConstructorUsedError;
   double get maxAmount => throw _privateConstructorUsedError;
 
-  /// Serializes this FeeModel to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
-
-  /// Create a copy of FeeModel
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   $FeeModelCopyWith<FeeModel> get copyWith =>
       throw _privateConstructorUsedError;
 }
@@ -61,8 +57,6 @@ class _$FeeModelCopyWithImpl<$Res, $Val extends FeeModel>
   // ignore: unused_field
   final $Res Function($Val) _then;
 
-  /// Create a copy of FeeModel
-  /// with the given fields replaced by the non-null parameter values.
   @pragma('vm:prefer-inline')
   @override
   $Res call({
@@ -127,8 +121,6 @@ class __$$FeeModelImplCopyWithImpl<$Res>
       _$FeeModelImpl _value, $Res Function(_$FeeModelImpl) _then)
       : super(_value, _then);
 
-  /// Create a copy of FeeModel
-  /// with the given fields replaced by the non-null parameter values.
   @pragma('vm:prefer-inline')
   @override
   $Res call({
@@ -223,14 +215,12 @@ class _$FeeModelImpl implements _FeeModel {
                 other.maxAmount == maxAmount));
   }
 
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   @override
   int get hashCode => Object.hash(
       runtimeType, service, amount, amountType, cap, minAmount, maxAmount);
 
-  /// Create a copy of FeeModel
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   @override
   @pragma('vm:prefer-inline')
   _$$FeeModelImplCopyWith<_$FeeModelImpl> get copyWith =>
@@ -268,11 +258,8 @@ abstract class _FeeModel implements FeeModel {
   double get minAmount;
   @override
   double get maxAmount;
-
-  /// Create a copy of FeeModel
-  /// with the given fields replaced by the non-null parameter values.
   @override
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   _$$FeeModelImplCopyWith<_$FeeModelImpl> get copyWith =>
       throw _privateConstructorUsedError;
 }

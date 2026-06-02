@@ -28,12 +28,8 @@ mixin _$MonitoringProviderDto {
   String get status => throw _privateConstructorUsedError;
   int get responseTime => throw _privateConstructorUsedError;
 
-  /// Serializes this MonitoringProviderDto to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
-
-  /// Create a copy of MonitoringProviderDto
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   $MonitoringProviderDtoCopyWith<MonitoringProviderDto> get copyWith =>
       throw _privateConstructorUsedError;
 }
@@ -64,8 +60,6 @@ class _$MonitoringProviderDtoCopyWithImpl<$Res,
   // ignore: unused_field
   final $Res Function($Val) _then;
 
-  /// Create a copy of MonitoringProviderDto
-  /// with the given fields replaced by the non-null parameter values.
   @pragma('vm:prefer-inline')
   @override
   $Res call({
@@ -132,8 +126,6 @@ class __$$MonitoringProviderDtoImplCopyWithImpl<$Res>
       $Res Function(_$MonitoringProviderDtoImpl) _then)
       : super(_value, _then);
 
-  /// Create a copy of MonitoringProviderDto
-  /// with the given fields replaced by the non-null parameter values.
   @pragma('vm:prefer-inline')
   @override
   $Res call({
@@ -226,14 +218,12 @@ class _$MonitoringProviderDtoImpl implements _MonitoringProviderDto {
                 other.responseTime == responseTime));
   }
 
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   @override
   int get hashCode => Object.hash(
       runtimeType, name, slug, uptime, category, status, responseTime);
 
-  /// Create a copy of MonitoringProviderDto
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   @override
   @pragma('vm:prefer-inline')
   _$$MonitoringProviderDtoImplCopyWith<_$MonitoringProviderDtoImpl>
@@ -272,11 +262,8 @@ abstract class _MonitoringProviderDto implements MonitoringProviderDto {
   String get status;
   @override
   int get responseTime;
-
-  /// Create a copy of MonitoringProviderDto
-  /// with the given fields replaced by the non-null parameter values.
   @override
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   _$$MonitoringProviderDtoImplCopyWith<_$MonitoringProviderDtoImpl>
       get copyWith => throw _privateConstructorUsedError;
 }
@@ -293,12 +280,8 @@ mixin _$MonitoringCategoryDto {
   List<MonitoringProviderDto> get providers =>
       throw _privateConstructorUsedError;
 
-  /// Serializes this MonitoringCategoryDto to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
-
-  /// Create a copy of MonitoringCategoryDto
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   $MonitoringCategoryDtoCopyWith<MonitoringCategoryDto> get copyWith =>
       throw _privateConstructorUsedError;
 }
@@ -323,8 +306,6 @@ class _$MonitoringCategoryDtoCopyWithImpl<$Res,
   // ignore: unused_field
   final $Res Function($Val) _then;
 
-  /// Create a copy of MonitoringCategoryDto
-  /// with the given fields replaced by the non-null parameter values.
   @pragma('vm:prefer-inline')
   @override
   $Res call({
@@ -370,8 +351,6 @@ class __$$MonitoringCategoryDtoImplCopyWithImpl<$Res>
       $Res Function(_$MonitoringCategoryDtoImpl) _then)
       : super(_value, _then);
 
-  /// Create a copy of MonitoringCategoryDto
-  /// with the given fields replaced by the non-null parameter values.
   @pragma('vm:prefer-inline')
   @override
   $Res call({
@@ -439,14 +418,12 @@ class _$MonitoringCategoryDtoImpl implements _MonitoringCategoryDto {
                 .equals(other._providers, _providers));
   }
 
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   @override
   int get hashCode => Object.hash(
       runtimeType, name, slug, const DeepCollectionEquality().hash(_providers));
 
-  /// Create a copy of MonitoringCategoryDto
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   @override
   @pragma('vm:prefer-inline')
   _$$MonitoringCategoryDtoImplCopyWith<_$MonitoringCategoryDtoImpl>
@@ -477,11 +454,8 @@ abstract class _MonitoringCategoryDto implements MonitoringCategoryDto {
   String get slug;
   @override
   List<MonitoringProviderDto> get providers;
-
-  /// Create a copy of MonitoringCategoryDto
-  /// with the given fields replaced by the non-null parameter values.
   @override
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   _$$MonitoringCategoryDtoImplCopyWith<_$MonitoringCategoryDtoImpl>
       get copyWith => throw _privateConstructorUsedError;
 }
@@ -497,12 +471,8 @@ mixin _$MonitoringResponseDto {
   String get message => throw _privateConstructorUsedError;
   List<MonitoringCategoryDto> get data => throw _privateConstructorUsedError;
 
-  /// Serializes this MonitoringResponseDto to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
-
-  /// Create a copy of MonitoringResponseDto
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   $MonitoringResponseDtoCopyWith<MonitoringResponseDto> get copyWith =>
       throw _privateConstructorUsedError;
 }
@@ -527,8 +497,6 @@ class _$MonitoringResponseDtoCopyWithImpl<$Res,
   // ignore: unused_field
   final $Res Function($Val) _then;
 
-  /// Create a copy of MonitoringResponseDto
-  /// with the given fields replaced by the non-null parameter values.
   @pragma('vm:prefer-inline')
   @override
   $Res call({
@@ -574,8 +542,6 @@ class __$$MonitoringResponseDtoImplCopyWithImpl<$Res>
       $Res Function(_$MonitoringResponseDtoImpl) _then)
       : super(_value, _then);
 
-  /// Create a copy of MonitoringResponseDto
-  /// with the given fields replaced by the non-null parameter values.
   @pragma('vm:prefer-inline')
   @override
   $Res call({
@@ -642,14 +608,12 @@ class _$MonitoringResponseDtoImpl implements _MonitoringResponseDto {
             const DeepCollectionEquality().equals(other._data, _data));
   }
 
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   @override
   int get hashCode => Object.hash(runtimeType, success, message,
       const DeepCollectionEquality().hash(_data));
 
-  /// Create a copy of MonitoringResponseDto
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   @override
   @pragma('vm:prefer-inline')
   _$$MonitoringResponseDtoImplCopyWith<_$MonitoringResponseDtoImpl>
@@ -679,11 +643,8 @@ abstract class _MonitoringResponseDto implements MonitoringResponseDto {
   String get message;
   @override
   List<MonitoringCategoryDto> get data;
-
-  /// Create a copy of MonitoringResponseDto
-  /// with the given fields replaced by the non-null parameter values.
   @override
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   _$$MonitoringResponseDtoImplCopyWith<_$MonitoringResponseDtoImpl>
       get copyWith => throw _privateConstructorUsedError;
 }

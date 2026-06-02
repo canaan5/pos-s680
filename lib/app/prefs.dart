@@ -3,6 +3,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 class Prefs {
   static const String theme = "theme";
   static const String accessToken = "app_token";
+  // Device-auth credentials (cashbridgepay device API). Stored in secure
+  // storage: the device secret is the long-lived terminal credential issued at
+  // activation; the refresh token mints fresh access tokens.
+  static const String deviceSecret = "device_secret";
+  static const String refreshToken = "refresh_token";
+  static const String activated = "activated";
   static const String firstTime = "first_time";
   static const String phone = "phone";
   static const String serial = "serial";

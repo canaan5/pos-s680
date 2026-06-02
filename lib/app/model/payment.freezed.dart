@@ -44,12 +44,8 @@ mixin _$PaymentModel {
   bool get saveBeneficiary => throw _privateConstructorUsedError;
   Map<String, dynamic> get package => throw _privateConstructorUsedError;
 
-  /// Serializes this PaymentModel to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
-
-  /// Create a copy of PaymentModel
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   $PaymentModelCopyWith<PaymentModel> get copyWith =>
       throw _privateConstructorUsedError;
 }
@@ -96,8 +92,6 @@ class _$PaymentModelCopyWithImpl<$Res, $Val extends PaymentModel>
   // ignore: unused_field
   final $Res Function($Val) _then;
 
-  /// Create a copy of PaymentModel
-  /// with the given fields replaced by the non-null parameter values.
   @pragma('vm:prefer-inline')
   @override
   $Res call({
@@ -264,8 +258,6 @@ class __$$PaymentModelImplCopyWithImpl<$Res>
       _$PaymentModelImpl _value, $Res Function(_$PaymentModelImpl) _then)
       : super(_value, _then);
 
-  /// Create a copy of PaymentModel
-  /// with the given fields replaced by the non-null parameter values.
   @pragma('vm:prefer-inline')
   @override
   $Res call({
@@ -551,7 +543,7 @@ class _$PaymentModelImpl implements _PaymentModel {
             const DeepCollectionEquality().equals(other._package, _package));
   }
 
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   @override
   int get hashCode => Object.hashAll([
         runtimeType,
@@ -580,9 +572,7 @@ class _$PaymentModelImpl implements _PaymentModel {
         const DeepCollectionEquality().hash(_package)
       ]);
 
-  /// Create a copy of PaymentModel
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   @override
   @pragma('vm:prefer-inline')
   _$$PaymentModelImplCopyWith<_$PaymentModelImpl> get copyWith =>
@@ -671,11 +661,8 @@ abstract class _PaymentModel implements PaymentModel {
   bool get saveBeneficiary;
   @override
   Map<String, dynamic> get package;
-
-  /// Create a copy of PaymentModel
-  /// with the given fields replaced by the non-null parameter values.
   @override
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   _$$PaymentModelImplCopyWith<_$PaymentModelImpl> get copyWith =>
       throw _privateConstructorUsedError;
 }

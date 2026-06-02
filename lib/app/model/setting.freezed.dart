@@ -20,9 +20,7 @@ mixin _$Setting {
   int? get id => throw _privateConstructorUsedError;
   bool get auth => throw _privateConstructorUsedError;
 
-  /// Create a copy of Setting
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   $SettingCopyWith<Setting> get copyWith => throw _privateConstructorUsedError;
 }
 
@@ -44,8 +42,6 @@ class _$SettingCopyWithImpl<$Res, $Val extends Setting>
   // ignore: unused_field
   final $Res Function($Val) _then;
 
-  /// Create a copy of Setting
-  /// with the given fields replaced by the non-null parameter values.
   @pragma('vm:prefer-inline')
   @override
   $Res call({
@@ -83,8 +79,6 @@ class __$$SettingImplCopyWithImpl<$Res>
       _$SettingImpl _value, $Res Function(_$SettingImpl) _then)
       : super(_value, _then);
 
-  /// Create a copy of Setting
-  /// with the given fields replaced by the non-null parameter values.
   @pragma('vm:prefer-inline')
   @override
   $Res call({
@@ -134,9 +128,7 @@ class _$SettingImpl implements _Setting {
   @override
   int get hashCode => Object.hash(runtimeType, id, auth);
 
-  /// Create a copy of Setting
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   @override
   @pragma('vm:prefer-inline')
   _$$SettingImplCopyWith<_$SettingImpl> get copyWith =>
@@ -152,11 +144,8 @@ abstract class _Setting implements Setting {
   int? get id;
   @override
   bool get auth;
-
-  /// Create a copy of Setting
-  /// with the given fields replaced by the non-null parameter values.
   @override
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   _$$SettingImplCopyWith<_$SettingImpl> get copyWith =>
       throw _privateConstructorUsedError;
 }

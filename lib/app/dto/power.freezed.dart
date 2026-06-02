@@ -23,12 +23,8 @@ mixin _$PowerDto {
   String get name => throw _privateConstructorUsedError;
   String get code => throw _privateConstructorUsedError;
 
-  /// Serializes this PowerDto to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
-
-  /// Create a copy of PowerDto
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   $PowerDtoCopyWith<PowerDto> get copyWith =>
       throw _privateConstructorUsedError;
 }
@@ -51,8 +47,6 @@ class _$PowerDtoCopyWithImpl<$Res, $Val extends PowerDto>
   // ignore: unused_field
   final $Res Function($Val) _then;
 
-  /// Create a copy of PowerDto
-  /// with the given fields replaced by the non-null parameter values.
   @pragma('vm:prefer-inline')
   @override
   $Res call({
@@ -91,8 +85,6 @@ class __$$PowerDtoImplCopyWithImpl<$Res>
       _$PowerDtoImpl _value, $Res Function(_$PowerDtoImpl) _then)
       : super(_value, _then);
 
-  /// Create a copy of PowerDto
-  /// with the given fields replaced by the non-null parameter values.
   @pragma('vm:prefer-inline')
   @override
   $Res call({
@@ -141,13 +133,11 @@ class _$PowerDtoImpl implements _PowerDto {
             (identical(other.code, code) || other.code == code));
   }
 
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   @override
   int get hashCode => Object.hash(runtimeType, name, code);
 
-  /// Create a copy of PowerDto
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   @override
   @pragma('vm:prefer-inline')
   _$$PowerDtoImplCopyWith<_$PowerDtoImpl> get copyWith =>
@@ -171,11 +161,8 @@ abstract class _PowerDto implements PowerDto {
   String get name;
   @override
   String get code;
-
-  /// Create a copy of PowerDto
-  /// with the given fields replaced by the non-null parameter values.
   @override
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   _$$PowerDtoImplCopyWith<_$PowerDtoImpl> get copyWith =>
       throw _privateConstructorUsedError;
 }

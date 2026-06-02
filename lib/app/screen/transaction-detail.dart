@@ -8,11 +8,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:kashpay_pos/app/model/transaction.dart';
 import 'package:kashpay_pos/app/provider/app.dart';
-import 'package:kashpay_pos/app/provider/loading.dart';
 import 'package:kashpay_pos/app/provider/user.dart';
-import 'package:kashpay_pos/app/contract/i_user_facade.dart';
 import 'package:kashpay_pos/app/utils/app-dialog.dart';
-import 'package:kashpay_pos/app/di/service_locator.dart';
 import 'package:toastification/toastification.dart';
 import 'package:kashpay_pos/app/utils/app-colors.dart';
 import 'package:kashpay_pos/app/utils/app.dart';
@@ -72,47 +69,13 @@ class TransactionDetailState extends ConsumerState<TransactionDetail> {
   }
 
   Future<void> _requeryTransaction() async {
-    ref.read(loadingProvider.notifier).show(context, "Re-querying transaction...");
-
-    try {
-      final result = await getIt<IUserFacade>().requeryTransaction(reference: currentTransaction.reference);
-
-      result.fold(
-        (failure) {
-          ref.read(loadingProvider.notifier).hide(context);
-          failure.map(
-            serverError: (e) {
-              AppDialog.showToast(context, ToastificationType.error, e.message);
-            },
-            apiFailure: (e) {
-              AppDialog.showToast(context, ToastificationType.error, e.message!);
-            }
-          );
-        },
-        (updatedTransaction) {
-          ref.read(loadingProvider.notifier).hide(context);
-
-          // Update the current transaction with the new status
-          setState(() {
-            currentTransaction = currentTransaction.copyWith(
-              status: updatedTransaction.status,
-              responseCode: updatedTransaction.responseCode,
-              responseMsg: updatedTransaction.responseMsg,
-            );
-          });
-
-          // Show success message
-          AppDialog.showToast(
-            context,
-            ToastificationType.success,
-            "Transaction status updated: ${updatedTransaction.status}"
-          );
-        }
-      );
-    } catch (e) {
-      ref.read(loadingProvider.notifier).hide(context);
-      AppDialog.showToast(context, ToastificationType.error, "Failed to requery transaction: $e");
-    }
+    // The cashbridgepay device API has no transaction-requery endpoint; status
+    // updates arrive over the realtime (inflow) channel instead.
+    AppDialog.showToast(
+      context,
+      ToastificationType.info,
+      "Re-query isn't available on this terminal",
+    );
   }
 
   @override

@@ -27,12 +27,8 @@ mixin _$ServiceProviderDto {
   double get minAmount => throw _privateConstructorUsedError;
   double get maxAmount => throw _privateConstructorUsedError;
 
-  /// Serializes this ServiceProviderDto to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
-
-  /// Create a copy of ServiceProviderDto
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   $ServiceProviderDtoCopyWith<ServiceProviderDto> get copyWith =>
       throw _privateConstructorUsedError;
 }
@@ -62,8 +58,6 @@ class _$ServiceProviderDtoCopyWithImpl<$Res, $Val extends ServiceProviderDto>
   // ignore: unused_field
   final $Res Function($Val) _then;
 
-  /// Create a copy of ServiceProviderDto
-  /// with the given fields replaced by the non-null parameter values.
   @pragma('vm:prefer-inline')
   @override
   $Res call({
@@ -128,8 +122,6 @@ class __$$ServiceProviderDtoImplCopyWithImpl<$Res>
       $Res Function(_$ServiceProviderDtoImpl) _then)
       : super(_value, _then);
 
-  /// Create a copy of ServiceProviderDto
-  /// with the given fields replaced by the non-null parameter values.
   @pragma('vm:prefer-inline')
   @override
   $Res call({
@@ -222,14 +214,12 @@ class _$ServiceProviderDtoImpl implements _ServiceProviderDto {
                 other.maxAmount == maxAmount));
   }
 
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   @override
   int get hashCode =>
       Object.hash(runtimeType, name, service, slug, logo, minAmount, maxAmount);
 
-  /// Create a copy of ServiceProviderDto
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   @override
   @pragma('vm:prefer-inline')
   _$$ServiceProviderDtoImplCopyWith<_$ServiceProviderDtoImpl> get copyWith =>
@@ -268,11 +258,8 @@ abstract class _ServiceProviderDto implements ServiceProviderDto {
   double get minAmount;
   @override
   double get maxAmount;
-
-  /// Create a copy of ServiceProviderDto
-  /// with the given fields replaced by the non-null parameter values.
   @override
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   _$$ServiceProviderDtoImplCopyWith<_$ServiceProviderDtoImpl> get copyWith =>
       throw _privateConstructorUsedError;
 }

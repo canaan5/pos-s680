@@ -39,12 +39,8 @@ mixin _$TransactionModel {
   String get responseCode => throw _privateConstructorUsedError;
   String get responseMsg => throw _privateConstructorUsedError;
 
-  /// Serializes this TransactionModel to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
-
-  /// Create a copy of TransactionModel
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   $TransactionModelCopyWith<TransactionModel> get copyWith =>
       throw _privateConstructorUsedError;
 }
@@ -88,8 +84,6 @@ class _$TransactionModelCopyWithImpl<$Res, $Val extends TransactionModel>
   // ignore: unused_field
   final $Res Function($Val) _then;
 
-  /// Create a copy of TransactionModel
-  /// with the given fields replaced by the non-null parameter values.
   @pragma('vm:prefer-inline')
   @override
   $Res call({
@@ -188,8 +182,6 @@ class _$TransactionModelCopyWithImpl<$Res, $Val extends TransactionModel>
     ) as $Val);
   }
 
-  /// Create a copy of TransactionModel
-  /// with the given fields replaced by the non-null parameter values.
   @override
   @pragma('vm:prefer-inline')
   $ServiceModelCopyWith<$Res> get service {
@@ -239,8 +231,6 @@ class __$$TransactionModelImplCopyWithImpl<$Res>
       $Res Function(_$TransactionModelImpl) _then)
       : super(_value, _then);
 
-  /// Create a copy of TransactionModel
-  /// with the given fields replaced by the non-null parameter values.
   @pragma('vm:prefer-inline')
   @override
   $Res call({
@@ -468,7 +458,7 @@ class _$TransactionModelImpl implements _TransactionModel {
                 other.responseMsg == responseMsg));
   }
 
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   @override
   int get hashCode => Object.hash(
       runtimeType,
@@ -491,9 +481,7 @@ class _$TransactionModelImpl implements _TransactionModel {
       responseCode,
       responseMsg);
 
-  /// Create a copy of TransactionModel
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   @override
   @pragma('vm:prefer-inline')
   _$$TransactionModelImplCopyWith<_$TransactionModelImpl> get copyWith =>
@@ -568,11 +556,8 @@ abstract class _TransactionModel implements TransactionModel {
   String get responseCode;
   @override
   String get responseMsg;
-
-  /// Create a copy of TransactionModel
-  /// with the given fields replaced by the non-null parameter values.
   @override
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   _$$TransactionModelImplCopyWith<_$TransactionModelImpl> get copyWith =>
       throw _privateConstructorUsedError;
 }

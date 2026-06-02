@@ -1,59 +1,49 @@
 import 'package:dartz/dartz.dart';
-import 'package:kashpay_pos/app/dto/kyc.dart';
-import 'package:kashpay_pos/app/model/activity.dart';
 import 'package:kashpay_pos/app/model/transaction.dart';
-import 'package:kashpay_pos/app/model/user.dart';
-import 'package:kashpay_pos/app/model/wallet-transaction.dart';
 
 import '../model/service.dart';
 import 'core/failures.dart';
 
+// Device-facing POS API contract (cashbridgepay /v1/business/pos/*). The
+// terminal authenticates by hardware serial + device secret; identity/business
+// are derived server-side from the device token.
 abstract class IUserFacade {
-  Future<Either<ServerFailure, Map<String, dynamic>>> verify({required Map<String, dynamic> payload});
+  // --- Auth / lifecycle ---
 
-  Future<Either<ServerFailure, UserModel>> login({required Map<String, dynamic> payload});
+  // First boot: bind to the provisioned record with the one-time code.
+  // payload: { serial_number, activation_code } → { device_secret, tokens, terminal }
+  Future<Either<ServerFailure, Map<String, dynamic>>> activate({required Map<String, dynamic> payload});
 
-  Future<Either<ServerFailure, UserModel>> dashboard({required String serial});
+  // Subsequent boots: serial + device secret → tokens + terminal.
+  Future<Either<ServerFailure, Map<String, dynamic>>> auth({required Map<String, dynamic> payload});
 
-  Future<Either<ServerFailure, ActivityModel>> wallet({required Map<String, String> queries});
+  // Exchange a device refresh token for a fresh access token.
+  Future<Either<ServerFailure, Map<String, dynamic>>> refresh({required Map<String, dynamic> payload});
 
-  Future<Either<ServerFailure, List<ServiceModel>>> services({required String deviceId});
+  // --- Terminal data ---
 
-  Future<Either<ServerFailure, List<WalletTransactionModel>>> walletHistory({required Map<String, String> queries});
+  // The terminal's own record (identity + status). Replaces legacy /dashboard.
+  Future<Either<ServerFailure, Map<String, dynamic>>> me();
 
+  // The owning-business wallet balance.
+  Future<Either<ServerFailure, Map<String, dynamic>>> balance();
+
+  // The terminal's services menu (deviceId retained for call-site compat; unused).
+  Future<Either<ServerFailure, List<ServiceModel>>> services({String deviceId});
+
+  // The terminal's transaction history, mapped into TransactionModel for display.
   Future<Either<ServerFailure, List<TransactionModel>>> history({required Map<String, String> queries});
 
-  Future<Either<ServerFailure, Map<String, dynamic>>> update({required Map<String, dynamic> payload});
-
-  Future<Either<ServerFailure, Map<String, dynamic>>> updateAvatar({required Map<String, dynamic> payload});
-
-  Future<Either<ServerFailure, Map<String, dynamic>>> changePassword({required Map<String, dynamic> payload});
-
-  Future<Either<ServerFailure, Map<String, dynamic>>> changePin({required Map<String, dynamic> payload, required String route});
-
-  Future<Either<ServerFailure, Map<String, dynamic>>> updateFcmToken({required Map<String, dynamic> payload});
-
-  Future<Either<ServerFailure, Map>> requestOtp({required String phone});
-
-  Future<Either<ServerFailure, dynamic>> resetAccount({required Map<String, dynamic> payload});
-
-  Future<Either<ServerFailure, dynamic>> resetPin({required Map<String, dynamic> payload});
-
-  Future<Either<ServerFailure, List<KycDto>>> kyc();
-
-  Future<Either<ServerFailure, Map<String, dynamic>>> kycUpgrade({ required Map<String, dynamic> payload });
-
-  Future<Either<ServerFailure, Map<String, dynamic>>> userUpgrade({required Map<String, dynamic> payload});
-
-  Future<Either<ServerFailure, Map<String, dynamic>>> keyDownload({required String serial});
+  // --- Cashout / keys / OTA / realtime ---
 
   Future<Either<ServerFailure, Map<String, dynamic>>> cashOut({required Map<String, dynamic> payload});
 
-  Future<Either<ServerFailure, Map<String, dynamic>>> appUpdate({required Map<String, dynamic> payload});
+  // Remote Key Injection. processor optional (routing resolves when empty).
+  Future<Either<ServerFailure, Map<String, dynamic>>> keyDownload({String processor});
 
-  Future<Either<ServerFailure, Map<String, dynamic>>> downloadCount({required Map<String, dynamic> payload});
+  // OTA check for the given current version.
+  Future<Either<ServerFailure, Map<String, dynamic>>> appUpdate({required String version});
 
-  Future<Either<ServerFailure, TransactionModel>> requeryTransaction({required String reference});
-
+  // Centrifugo connection token + channels + url.
   Future<Either<ServerFailure, Map<String, dynamic>>> webToken();
 }

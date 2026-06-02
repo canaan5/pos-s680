@@ -49,29 +49,15 @@ class LoaderScreenState extends ConsumerState<LoaderScreen> with WidgetsBindingO
 
     if (firstTime) {
       context.go('/landing');
-    } else {
-      bool isLoggedIn = ref.read(userProvider.notifier).checkLogin();
-      if (isLoggedIn) {
-        await ref.read(userProvider.notifier).setUser();
-
-        // Download keys every time the app loads for logged-in users
-        try {
-          await ref.read(userProvider.notifier).keyDownload(ref, background: true);
-          print('Keys downloaded successfully during app initialization');
-        } catch (e) {
-          print('Key download failed during app initialization: $e');
-          // Continue with app loading even if key download fails
-        }
-
-        Future.delayed(const Duration(milliseconds: 50),(){
-          ref.read(userProvider.notifier). webToken(ref);
-        });
-
-        context.go('/');
-      } else {
-        context.go('/login');
-      }
+      return;
     }
+
+    // Reinstate any cached terminal record, then hand off to the activation
+    // screen, which silently re-authenticates with the stored device secret
+    // (and pulls keys + opens the realtime channel) or shows the activation
+    // code form if this terminal has not been activated yet.
+    await ref.read(userProvider.notifier).setUser();
+    if (mounted) context.go('/activate');
   }
 
   @override

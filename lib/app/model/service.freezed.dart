@@ -24,12 +24,8 @@ mixin _$ServiceModel {
   String get slug => throw _privateConstructorUsedError;
   String get name => throw _privateConstructorUsedError;
 
-  /// Serializes this ServiceModel to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
-
-  /// Create a copy of ServiceModel
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   $ServiceModelCopyWith<ServiceModel> get copyWith =>
       throw _privateConstructorUsedError;
 }
@@ -53,8 +49,6 @@ class _$ServiceModelCopyWithImpl<$Res, $Val extends ServiceModel>
   // ignore: unused_field
   final $Res Function($Val) _then;
 
-  /// Create a copy of ServiceModel
-  /// with the given fields replaced by the non-null parameter values.
   @pragma('vm:prefer-inline')
   @override
   $Res call({
@@ -98,8 +92,6 @@ class __$$ServiceModelImplCopyWithImpl<$Res>
       _$ServiceModelImpl _value, $Res Function(_$ServiceModelImpl) _then)
       : super(_value, _then);
 
-  /// Create a copy of ServiceModel
-  /// with the given fields replaced by the non-null parameter values.
   @pragma('vm:prefer-inline')
   @override
   $Res call({
@@ -157,13 +149,11 @@ class _$ServiceModelImpl implements _ServiceModel {
             (identical(other.name, name) || other.name == name));
   }
 
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   @override
   int get hashCode => Object.hash(runtimeType, id, slug, name);
 
-  /// Create a copy of ServiceModel
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   @override
   @pragma('vm:prefer-inline')
   _$$ServiceModelImplCopyWith<_$ServiceModelImpl> get copyWith =>
@@ -190,11 +180,8 @@ abstract class _ServiceModel implements ServiceModel {
   String get slug;
   @override
   String get name;
-
-  /// Create a copy of ServiceModel
-  /// with the given fields replaced by the non-null parameter values.
   @override
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   _$$ServiceModelImplCopyWith<_$ServiceModelImpl> get copyWith =>
       throw _privateConstructorUsedError;
 }

@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kashpay_pos/app/prefs.dart';
-import 'package:recase/recase.dart';
 
 import '../contract/i_user_facade.dart';
 import '../di/service_locator.dart';
@@ -33,17 +32,14 @@ class AppUpdateNotifier extends StateNotifier<bool> {
   Future<void> _executeUpdateCheck() async {
 
     try {
-      var payload = {
-        'version': version,
-        'device': ENV.device.snakeCase.toUpperCase()
-      };
-
-      await getIt<IUserFacade>().appUpdate(payload: payload).then((response) {
+      await getIt<IUserFacade>().appUpdate(version: version ?? '').then((response) {
         response.fold((failure) {}, (data) async {
 
-          if (data['success']) {
+          if (data['success'] == true) {
+            final info = (data['data'] ?? const {}) as Map;
+            final mandatory = info['mandatory'] == true;
             int count = Prefs.getInt(Prefs.updateCount) ?? 0;
-            count = data['data']['force'] ? ENV.autoUpdateCount : ++count;
+            count = mandatory ? ENV.autoUpdateCount : ++count;
             Prefs.setInt(Prefs.updateCount, count);
           }
         });

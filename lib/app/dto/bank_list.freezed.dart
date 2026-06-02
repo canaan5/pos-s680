@@ -23,12 +23,8 @@ mixin _$BankListDto {
   String get code => throw _privateConstructorUsedError;
   String get name => throw _privateConstructorUsedError;
 
-  /// Serializes this BankListDto to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
-
-  /// Create a copy of BankListDto
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   $BankListDtoCopyWith<BankListDto> get copyWith =>
       throw _privateConstructorUsedError;
 }
@@ -52,8 +48,6 @@ class _$BankListDtoCopyWithImpl<$Res, $Val extends BankListDto>
   // ignore: unused_field
   final $Res Function($Val) _then;
 
-  /// Create a copy of BankListDto
-  /// with the given fields replaced by the non-null parameter values.
   @pragma('vm:prefer-inline')
   @override
   $Res call({
@@ -92,8 +86,6 @@ class __$$BankListDtoImplCopyWithImpl<$Res>
       _$BankListDtoImpl _value, $Res Function(_$BankListDtoImpl) _then)
       : super(_value, _then);
 
-  /// Create a copy of BankListDto
-  /// with the given fields replaced by the non-null parameter values.
   @pragma('vm:prefer-inline')
   @override
   $Res call({
@@ -142,13 +134,11 @@ class _$BankListDtoImpl implements _BankListDto {
             (identical(other.name, name) || other.name == name));
   }
 
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   @override
   int get hashCode => Object.hash(runtimeType, code, name);
 
-  /// Create a copy of BankListDto
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   @override
   @pragma('vm:prefer-inline')
   _$$BankListDtoImplCopyWith<_$BankListDtoImpl> get copyWith =>
@@ -173,11 +163,8 @@ abstract class _BankListDto implements BankListDto {
   String get code;
   @override
   String get name;
-
-  /// Create a copy of BankListDto
-  /// with the given fields replaced by the non-null parameter values.
   @override
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   _$$BankListDtoImplCopyWith<_$BankListDtoImpl> get copyWith =>
       throw _privateConstructorUsedError;
 }

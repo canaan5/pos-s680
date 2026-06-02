@@ -19,9 +19,7 @@ mixin _$LoadingModel {
   bool get loading => throw _privateConstructorUsedError;
   String get message => throw _privateConstructorUsedError;
 
-  /// Create a copy of LoadingModel
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   $LoadingModelCopyWith<LoadingModel> get copyWith =>
       throw _privateConstructorUsedError;
 }
@@ -45,8 +43,6 @@ class _$LoadingModelCopyWithImpl<$Res, $Val extends LoadingModel>
   // ignore: unused_field
   final $Res Function($Val) _then;
 
-  /// Create a copy of LoadingModel
-  /// with the given fields replaced by the non-null parameter values.
   @pragma('vm:prefer-inline')
   @override
   $Res call({
@@ -85,8 +81,6 @@ class __$$LoadingModelImplCopyWithImpl<$Res>
       _$LoadingModelImpl _value, $Res Function(_$LoadingModelImpl) _then)
       : super(_value, _then);
 
-  /// Create a copy of LoadingModel
-  /// with the given fields replaced by the non-null parameter values.
   @pragma('vm:prefer-inline')
   @override
   $Res call({
@@ -133,9 +127,7 @@ class _$LoadingModelImpl implements _LoadingModel {
   @override
   int get hashCode => Object.hash(runtimeType, loading, message);
 
-  /// Create a copy of LoadingModel
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   @override
   @pragma('vm:prefer-inline')
   _$$LoadingModelImplCopyWith<_$LoadingModelImpl> get copyWith =>
@@ -151,11 +143,8 @@ abstract class _LoadingModel implements LoadingModel {
   bool get loading;
   @override
   String get message;
-
-  /// Create a copy of LoadingModel
-  /// with the given fields replaced by the non-null parameter values.
   @override
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @JsonKey(ignore: true)
   _$$LoadingModelImplCopyWith<_$LoadingModelImpl> get copyWith =>
       throw _privateConstructorUsedError;
 }
