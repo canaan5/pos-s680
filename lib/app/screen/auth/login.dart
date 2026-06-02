@@ -1,9 +1,7 @@
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:flutter_svg/svg.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -14,7 +12,6 @@ import 'package:kashpay_pos/app/provider/app.dart';
 import 'package:kashpay_pos/app/provider/loading.dart';
 import 'package:kashpay_pos/app/provider/signup.dart';
 import 'package:kashpay_pos/app/provider/user.dart';
-import 'package:kashpay_pos/app/screen/auth/get-started.dart';
 import 'package:kashpay_pos/app/utils/app-colors.dart';
 import 'package:kashpay_pos/app/utils/app-dialog.dart';
 import 'package:kashpay_pos/app/utils/app-nav.dart';
@@ -284,61 +281,6 @@ class LoginState extends ConsumerState<LoginScreen> {
                         onPressed: () => signIn(),
                         text: "Sign In",
                         colour: secondaryColour,
-                      ),
-                    ),
-
-                    Container(
-                      alignment: Alignment.center,
-                      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 15),
-                      margin: EdgeInsets.only(bottom: 1.h),
-                      child: RichText(
-                        text: TextSpan(
-                          text: "Don't have an account?",
-                          style: GoogleFonts.manrope(color: darkColor[2], fontSize: 14.sp),
-                          children: <TextSpan>[
-                            TextSpan(
-                                recognizer: TapGestureRecognizer()..onTap = () => AppDialog.openBottomSheet(
-                                    context,
-                                    height: 50,
-                                    "How would you like to get Started?",
-                                    ListView(
-                                      children: [
-
-                                        Gap(3.h),
-
-                                        ListTile(
-                                          contentPadding: EdgeInsets.symmetric(vertical: 2.h, horizontal: 4.w),
-                                          title: Text('Link Cashbridge Account', style: GoogleFonts.manrope(
-                                              fontSize: 16.sp
-                                          )),
-                                          trailing: SvgPicture.asset(Asset.right, width: 18, color: darkColor[4]),
-                                          leading: SvgPicture.asset(Asset.userTag, width: 7.w, color: yellowColour[4]),
-                                          onTap: () {
-                                            context.go('/link-account');
-                                          },
-                                        ),
-
-                                        Gap(2.h),
-
-                                        ListTile(
-                                          contentPadding: EdgeInsets.symmetric(vertical: 2.h, horizontal: 4.w),
-                                          title: Text('Create a new Account', style: GoogleFonts.manrope(
-                                              fontSize: 16.sp
-                                          )),
-                                          trailing: SvgPicture.asset(Asset.right, width: 18, color: darkColor[4]),
-                                          leading: SvgPicture.asset(Asset.userTag, width: 7.w, color: successColour),
-                                          onTap: () {
-                                            context.go('/get-started');
-                                          },
-                                        )
-                                      ],
-                                    )
-                                ),
-                                text: ' Sign Up',
-                                style: GoogleFonts.manrope(color: app.isDark() ? secondaryColour : secondaryColour, fontWeight: FontWeight.bold)
-                            ),
-                          ],
-                        ),
                       ),
                     ),
 

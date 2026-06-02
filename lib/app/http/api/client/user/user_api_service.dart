@@ -21,9 +21,6 @@ part 'user_api_service.chopper.dart';
 abstract class UserApiService extends ChopperService {
   //******************************** HTTP REQUESTS ********************************** */
 
-  @Post(path: '/register')
-  Future<Response<Map<String, dynamic>>> register(@body Map<String, dynamic> data);
-
   @Post(path: '/verify')
   Future<Response<Map<String, dynamic>>> verify(@body Map<String, dynamic> data);
 

@@ -1,12 +1,6 @@
 import 'package:go_router/go_router.dart';
 import 'package:kashpay_pos/app/screen/auth/enable-biometry.dart';
-import 'package:kashpay_pos/app/screen/auth/get-started.dart';
 import 'package:kashpay_pos/app/screen/auth/login.dart';
-import 'package:kashpay_pos/app/screen/auth/register/link-account.dart';
-import 'package:kashpay_pos/app/screen/auth/register/password.dart';
-import 'package:kashpay_pos/app/screen/auth/register/pin-setup.dart';
-import 'package:kashpay_pos/app/screen/auth/register/signup.dart';
-import 'package:kashpay_pos/app/screen/auth/register/signup2.dart';
 import 'package:kashpay_pos/app/screen/auth/register/verify-account.dart';
 import 'package:kashpay_pos/app/screen/auth/reset-password.dart';
 import 'package:kashpay_pos/app/screen/history.dart';
@@ -45,14 +39,8 @@ final GoRouter router = GoRouter(routes: [
   GoRoute(path: "/", builder: (context, state) => const AppNavScreen()),
   GoRoute(path: '/loader', builder: (context, state) => const LoaderScreen()),
   GoRoute(path: '/landing', builder: (context, state) => const LandingScreen()),
-  GoRoute(path: '/get-started', builder: (context, state) => const GetStartedScreen()),
-  // GoRoute(path: '/upgrade', builder: (context, state) => const AccountUpgradeScreen()),
-  GoRoute(path: '/signup', builder: (context, state) => const SignupScreen()),
-  GoRoute(path: '/link-account', builder: (context, state) => const LinkAccountScreen()),
-  GoRoute(path: '/signup/signup2', builder: (context, state) => const Signup2Screen()),
-  GoRoute(path: '/signup/password', builder: (context, state) => const SignupPasswordScreen()),
+  // Account activation/verification (OTP) — reached from login when an existing account is inactive
   GoRoute(path: '/signup/verify', builder: (context, state) => const VerifyAccountScreen()),
-  GoRoute(path: '/pin-setup', builder: (context, state) => const PinSetupScreen()),
   GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
   GoRoute(path: '/reset-password', builder: (context, state) => const ResetPasswordScreen()),
   GoRoute(path: '/enable-biometry', builder: (context, state) => const EnableBiometryScreen()),

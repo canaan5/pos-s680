@@ -9,8 +9,6 @@ import '../model/service.dart';
 import 'core/failures.dart';
 
 abstract class IUserFacade {
-  Future<Either<ServerFailure, Map<String, dynamic>>> register({required Map<String, dynamic> payload});
-
   Future<Either<ServerFailure, Map<String, dynamic>>> verify({required Map<String, dynamic> payload});
 
   Future<Either<ServerFailure, UserModel>> login({required Map<String, dynamic> payload});

@@ -18,19 +18,6 @@ final class _$UserApiService extends UserApiService {
   final Type definitionType = UserApiService;
 
   @override
-  Future<Response<Map<String, dynamic>>> register(Map<String, dynamic> data) {
-    final Uri $url = Uri.parse('https://api.kashpay.ng/v1/register');
-    final $body = data;
-    final Request $request = Request(
-      'POST',
-      $url,
-      client.baseUrl,
-      body: $body,
-    );
-    return client.send<Map<String, dynamic>, Map<String, dynamic>>($request);
-  }
-
-  @override
   Future<Response<Map<String, dynamic>>> verify(Map<String, dynamic> data) {
     final Uri $url = Uri.parse('https://api.kashpay.ng/v1/verify');
     final $body = data;

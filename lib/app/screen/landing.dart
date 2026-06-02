@@ -2,13 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:kashpay_pos/app/provider/app.dart';
 import 'package:kashpay_pos/app/utils/app-colors.dart';
-import 'package:kashpay_pos/app/utils/app-dialog.dart';
 import 'package:kashpay_pos/app/utils/app.dart';
 import 'package:kashpay_pos/app/utils/asset.dart';
 import 'package:kashpay_pos/app/widget/button.dart';
@@ -162,56 +160,6 @@ class _OnBoardingScreenState extends ConsumerState<LandingScreen> {
                 child: Button(
                     onPressed: () => context.go('/login'),
                     text: "Sign In"
-                ),
-              ),
-
-              Gap(1.h),
-
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: 7.w),
-                child: Button(
-                  onPressed: () {
-                    AppDialog.openBottomSheet(
-                      context,
-                      height: 50,
-                      "How would you like to get Started?",
-                      ListView(
-                        children: [
-
-                          Gap(3.h),
-
-                          ListTile(
-                            contentPadding: EdgeInsets.symmetric(vertical: 2.h, horizontal: 4.w),
-                            title: Text('Link Cashbridge Account', style: GoogleFonts.manrope(
-                                fontSize: 16.sp
-                            )),
-                            trailing: SvgPicture.asset(Asset.right, width: 18, color: darkColor[4]),
-                            leading: SvgPicture.asset(Asset.userTag, width: 7.w, color: yellowColour[4]),
-                            onTap: () {
-                              context.go('/link-account');
-                            },
-                          ),
-
-                          Gap(2.h),
-
-                          ListTile(
-                            contentPadding: EdgeInsets.symmetric(vertical: 2.h, horizontal: 4.w),
-                            title: Text('Create a new Account', style: GoogleFonts.manrope(
-                                fontSize: 16.sp
-                            )),
-                            trailing: SvgPicture.asset(Asset.right, width: 18, color: darkColor[4]),
-                            leading: SvgPicture.asset(Asset.userTag, width: 7.w, color: successColour),
-                            onTap: () {
-                              context.go('/get-started');
-                            },
-                          )
-                        ],
-                      )
-                    );
-                  },
-                  text: "Get Started",
-                  outline: true,
-                  colour: darkColor,
                 ),
               ),
 
