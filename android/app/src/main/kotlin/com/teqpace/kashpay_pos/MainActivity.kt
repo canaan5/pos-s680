@@ -38,7 +38,6 @@ import io.flutter.plugin.common.MessageCodec
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugins.GeneratedPluginRegistrant
-import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import java.nio.ByteBuffer
 import java.text.SimpleDateFormat
@@ -64,7 +63,10 @@ class MainActivity: FlutterFragmentActivity(), MessageCodec<JSONObject> {
     var EXP: String = ""
     var PINBlock: String = ""
     var Track2: String = ""
-    var amount: Float = 0.0F
+    // Transaction amount in minor units (kobo). Never use a Float for money:
+    // float32 cannot represent every kobo above ~16.7M and json.simple serializes
+    // a Float as "x.0", which int.tryParse on the Dart side parses to null → 0.
+    var amountMinor: Long = 0L
     var accountType = "00"
     var stan = 1
     var ICCData: String = ""
@@ -187,8 +189,12 @@ class MainActivity: FlutterFragmentActivity(), MessageCodec<JSONObject> {
                 "cashout" -> {
                     synchronized(emvLock) {
                         if (isEmvProcessing) {
+                            // Reply once and bail out of the whole handler — a bare
+                            // return@synchronized only exits the lock block and would
+                            // fall through to result.success() (double reply) AND start
+                            // a second concurrent cashout.
                             result.error("EMV_BUSY", "EMV processing already in progress", null)
-                            return@synchronized
+                            return@setMethodCallHandler
                         }
                         isEmvProcessing = true
                     }
@@ -199,17 +205,19 @@ class MainActivity: FlutterFragmentActivity(), MessageCodec<JSONObject> {
                     try {
                         stan = StanHelper.getStan(activity)
 
-                        amount = if (call.hasArgument("amount")) call.argument<String>("amount")!!.toFloat() else 0.0F
+                        amountMinor = parseAmountMinor(if (call.hasArgument("amount")) call.argument<String>("amount") else null)
                         accountType = if (call.hasArgument("accountType")) call.argument<String>("accountType").toString() else "00"
 
-                        if (amount == 0.0F) {
+                        if (amountMinor <= 0L) {
                             synchronized(emvLock) { isEmvProcessing = false }
                             result.error("404", "Missing required details", null)
                             return@setMethodCallHandler
                         }
 
                         result.success("Processing...")
-                        cashout()
+                        // EMV processing (key load + emvDevice.process + blocking PIN
+                        // entry) must not run on the platform/main thread or it ANRs.
+                        thread { cashout() }
                     } catch (e: Exception) {
                         synchronized(emvLock) { isEmvProcessing = false }
                         println("Error in cashout: ${e.message}")
@@ -322,6 +330,10 @@ class MainActivity: FlutterFragmentActivity(), MessageCodec<JSONObject> {
                         e.printStackTrace()
                         result.error("RESET_DATA_ERROR", "Failed to reset transaction data: ${e.message}", null)
                     }
+                }
+                else -> {
+                    // Always reply, otherwise the Dart invokeMethod future never completes.
+                    result.notImplemented()
                 }
             }
         }
@@ -455,6 +467,22 @@ class MainActivity: FlutterFragmentActivity(), MessageCodec<JSONObject> {
     }
 
 
+    // Parse a major-unit (naira) decimal string into exact minor units (kobo).
+    // BigDecimal avoids the float rounding that previously corrupted large amounts.
+    private fun parseAmountMinor(raw: String?): Long {
+        if (raw.isNullOrBlank()) return 0L
+        return try {
+            java.math.BigDecimal(raw.trim())
+                .movePointRight(2)
+                .setScale(0, java.math.RoundingMode.HALF_UP)
+                .toLong()
+        } catch (e: Exception) {
+            println("Invalid amount '$raw': ${e.message}")
+            0L
+        }
+    }
+
+
     private val smartCardHandlerListener: OnICCCardHandlerListener =
         object : OnICCCardHandlerListener() {
             override fun handleCardReaderResult(resultCode: Int, result: ICCCardSearchResult) {
@@ -537,9 +565,9 @@ class MainActivity: FlutterFragmentActivity(), MessageCodec<JSONObject> {
 
     private fun cashout() {
 
-        println("CASHOUT: $amount")
+        println("CASHOUT(minor): $amountMinor")
 
-        runBlocking { initSdk() }
+        initSdk()
 
         val loadingInfo = "Processing..."
         sendAction("INFO", loadingInfo)
@@ -566,9 +594,7 @@ class MainActivity: FlutterFragmentActivity(), MessageCodec<JSONObject> {
             EmvUtils.loadCAPK()
             EmvUtils.loadTerminalConfig()
 
-            amount *= 100
-            val amountPayMoney = amount.toLong()
-            transData.amount = amountPayMoney
+            transData.amount = amountMinor
             transData.otherAmount = 0
 
             transData.kernelID = KernelID.ICC_KERNEL_ID_0_EMV
@@ -576,7 +602,10 @@ class MainActivity: FlutterFragmentActivity(), MessageCodec<JSONObject> {
             transData.flow = TransFlow.SDK_ICC_ALL_FLOW
             transData.transDate = TimeUtils.getCurDate("yyMMdd")
             transData.transTime = TimeUtils.getCurDate("HHmmss")
-            transData.traceNo = "000001"
+            // Terminal-local transaction sequence counter (was hardcoded "000001",
+            // so every EMV record collided). Advance it so each transaction is unique.
+            transData.traceNo = String.format(java.util.Locale.US, "%06d", stan)
+            StanHelper.incrementedStan(activity, stan)
             transData.fixAID = null
             transData.channelType = EMVTransData.Channel_Type_IC
 
@@ -589,25 +618,22 @@ class MainActivity: FlutterFragmentActivity(), MessageCodec<JSONObject> {
                     try {
                         if (code == EmvConstants.EMV_Result_OnlineWait) {
 
-                            var pinBlock: ByteArray? = null
-
-                            //If the EMV process does not request a PIN,it will be requested based on business requirements.
-                            if (pinResult == null) {
-                                //check is over free amount?
-                                sendAction("CANCELLED", "PIN is required for offline transactions.")
+                            // An online cash-out requires an enciphered online PIN. If the
+                            // kernel didn't capture one, cancel cleanly — do NOT forward an
+                            // empty PIN block. The previous code sent CANCELLED *and* then
+                            // fell through to completeCashout()/MESSAGE_READY for the same
+                            // transaction, racing the Flutter handler.
+                            val pinBlock = pinResult?.pinBlock
+                            if (pinBlock == null) {
+                                LedControl.close()
+                                synchronized(emvLock) { isEmvProcessing = false }
+                                resetAllTransactionData()
+                                sendAction("CANCELLED", "PIN is required for this transaction.")
                             } else {
-                                pinBlock = pinResult.pinBlock
+                                PINBlock = ISOUtil.byte2hex(pinBlock)
+                                LedControl.processing()
+                                completeCashout()
                             }
-
-                            PINBlock = if ( pinBlock != null ) {
-                                ISOUtil.byte2hex(pinBlock)
-                            } else {
-                                ""
-                            }
-
-                            LedControl.processing()
-
-                            completeCashout()
 
                         } else if (code == EmvConstants.EMV_Result_TransOfflineApprove) {
                             // Offline transaction approved - this should not happen for cashout
@@ -657,7 +683,21 @@ class MainActivity: FlutterFragmentActivity(), MessageCodec<JSONObject> {
                     }
                 }
 
-            emvDevice.process(transData, emvCallbackListener)
+            // Release the card channel that smartCardDevice.listenForCard
+            // claimed at app startup. Without this the EMV kernel detects the
+            // card via process() but the first APDU fails with
+            // EMV_Result_IccCommandErr (-205) because the ICC channel is
+            // still owned by the listener-side device handle.
+            try {
+                smartCardDevice?.cancel()
+                smartCardDevice?.cpuCardHandler?.disconnect()
+            } catch (e: Exception) {
+                println("Pre-process smartCard release error (ignored): ${e.message}")
+            }
+
+            // Use the variant with searchCardTimeout so the EMV kernel does
+            // its own fresh card search/power-up sequence.
+            emvDevice.process(transData, EmvConfig.SEARCH_IC_TIME_OUT, emvCallbackListener)
 
         }
         catch (e: Exception) {
@@ -679,7 +719,6 @@ class MainActivity: FlutterFragmentActivity(), MessageCodec<JSONObject> {
         val iccCardInfo = emvDevice.iccCardInfo
         if (iccCardInfo != null) {
             PAN = iccCardInfo.cardNO ?: ""
-            println("PAN extracted: $PAN")
         } else {
             // Fallback: try to extract PAN from Track2 data
             val rawTrack2 = EmvUtils.getTagString("57")
@@ -688,7 +727,6 @@ class MainActivity: FlutterFragmentActivity(), MessageCodec<JSONObject> {
                 val panEndIndex = Track2.indexOf('D')
                 if (panEndIndex > 0) {
                     PAN = Track2.substring(0, panEndIndex)
-                    println("PAN extracted from Track2: $PAN")
                 }
             }
         }
@@ -698,43 +736,25 @@ class MainActivity: FlutterFragmentActivity(), MessageCodec<JSONObject> {
             val rawTrack2 = EmvUtils.getTagString("57")
             Track2 = EmvUtils.extractTrack2Value(rawTrack2)
         }
-        println("Track2 (clean): $Track2")
 
-//        // Validate Track2 data
-//        if (!EmvUtils.validateTrack2(Track2)) {
-//            println("WARNING: Track2 data validation failed!")
-//            sendActionError("INVALID_TRACK2", "Track2 data is invalid or corrupted")
-//            return
-//        }
-
-        EXP = iccCardInfo.expiredDate
+        // Expiry: prefer the kernel's parsed value. In the contact fallback
+        // (iccCardInfo == null) derive YYMM from the Track 2 field after the 'D'
+        // separator — the previous code dereferenced iccCardInfo.expiredDate
+        // unconditionally and NPE'd whenever the fallback path was taken.
+        EXP = iccCardInfo?.expiredDate ?: run {
+            val sep = Track2.indexOf('D')
+            if (sep >= 0 && Track2.length >= sep + 5) Track2.substring(sep + 1, sep + 5) else ""
+        }
         PanSeqNo = TLVUtils.parseTLV(EmvUtils.getTagString("5F34"))?.getValue() ?: ""
         TSI = TLVUtils.parseTLV(EmvUtils.getTagString("9B"))?.getValue() ?: ""
         TVR = TLVUtils.parseTLV(EmvUtils.getTagString("95"))?.getValue() ?: ""
         AID = TLVUtils.parseTLV(EmvUtils.getTagString("9F06"))?.getValue() ?: ""
         cardholderName = EmvUtils.getCardholderName()
 
-        // Debug logging for transaction data
-        println("=== Transaction Data Debug ===")
-        println("Device: TRENDIT_S680")
-        println("PAN: $PAN")
-        println("EXP: $EXP")
-        println("Track2: $Track2")
-        println("PINBlock: $PINBlock")
-        println("AID: $AID")
-        println("TVR: $TVR")
-        println("TSI: $TSI")
-        println("==============================")
+        // NOTE: never log PAN / Track2 / PIN block — cardholder data must not reach
+        // logcat. (Removed the debug dump and the in-production Track2DataTest call.)
 
-        // Run Track2 data tests for debugging (can be removed in production)
-        try {
-            com.teqpace.kashpay_pos.emv.Track2DataTest.demonstrateFix()
-        } catch (e: Exception) {
-            println("Track2 test error: ${e.message}")
-        }
-
-
-        val loadingInfo = "CashOut of ₦" + amount.toDouble() / 100 + " from debit card " + ISOUtil.maskPan(PAN)
+        val loadingInfo = "CashOut of ₦" + amountMinor / 100.0 + " from debit card " + ISOUtil.maskPan(PAN)
 
         sendAction("INFO", loadingInfo)
 
@@ -747,12 +767,11 @@ class MainActivity: FlutterFragmentActivity(), MessageCodec<JSONObject> {
         payload["service"] = "PURCHASE"
         payload["cardType"] = CardType.detect(PAN).toString()
         payload["channel"] = "POS"
-        payload["pin"] = "1234"
         payload["version"] = BuildConfig.VERSION_NAME
         payload["pan"] = PAN
         payload["maskedPan"] = ISOUtil.maskPan(PAN)
         payload["accountType"] = "00$accountType$accountType"
-        payload["amount"] = amount
+        payload["amount"] = amountMinor
         payload["expireDate"] = EXP
         payload["cardSequenceNumber"] = PanSeqNo
         val serviceCode = EmvUtils.extractServiceCode(Track2, PAN, EXP)
@@ -924,8 +943,21 @@ class MainActivity: FlutterFragmentActivity(), MessageCodec<JSONObject> {
         println("Resetting all transaction data...")
 
         try {
+            // Required by the Trendit basesdk EMV contract: must be called after
+            // each process() invocation completes (success OR failure) to close
+            // the card device and release per-transaction kernel state. Skipping
+            // this caused PayPass torn-log entries to accumulate across runs,
+            // producing onTornTransRecoverData callbacks on every subsequent
+            // transaction and eventually wedging the kernel into -210/-205.
+            try {
+                emvDevice.processEnd()
+                println("emvDevice.processEnd() called")
+            } catch (e: Exception) {
+                println("processEnd error (ignored): ${e.message}")
+            }
+
             // Reset transaction amounts and identifiers
-            amount = 0.0F
+            amountMinor = 0L
             accountType = "00"
             stan = 1
 

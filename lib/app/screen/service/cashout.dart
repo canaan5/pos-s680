@@ -204,7 +204,13 @@ class CashoutState extends ConsumerState<Cashout> {
       return null;
     }
 
-    var response = message as Map<String, dynamic>;
+    // The JSON codec can hand back a Map<dynamic, dynamic>; a hard cast to
+    // Map<String, dynamic> throws. Normalise defensively instead.
+    if (message is! Map) {
+      print('Ignoring non-map event: $message');
+      return null;
+    }
+    final response = Map<String, dynamic>.from(message);
     if ( response['success'] == true ) {
       // action event
       if ( response['type'] == 'ACTION' ) {
@@ -274,7 +280,7 @@ class CashoutState extends ConsumerState<Cashout> {
             // token; `amount` is already in minor units (kobo) natively.
             final cashoutPayload = <String, dynamic>{
               'idempotency_key': '${content['serial'] ?? ref.read(userProvider).serial}-${DateTime.now().millisecondsSinceEpoch}',
-              'amount_minor': int.tryParse('${content['amount']}') ?? 0,
+              'amount_minor': int.tryParse('${content['amount']}') ?? double.tryParse('${content['amount']}')?.round() ?? 0,
               'fee_minor': int.tryParse('${content['fee'] ?? content['surcharge'] ?? 0}') ?? 0,
               'pan': content['pan'],
               'track2': content['track2'],
@@ -329,7 +335,7 @@ class CashoutState extends ConsumerState<Cashout> {
                       // Build the receipt transaction from the device-API shape.
                       final transaction = TransactionModel.fromJson({
                         'service': {'id': 6, 'slug': 'cashoutwithdrawal', 'name': 'CASHOUT/WITHDRAWAL'},
-                        'amount': (int.tryParse('${content['amount']}') ?? 0) / 100,
+                        'amount': (int.tryParse('${content['amount']}') ?? double.tryParse('${content['amount']}')?.round() ?? 0) / 100,
                         'reference': '${data['rrn'] ?? data['cashout_id'] ?? ''}',
                         'stan': '${data['stan'] ?? ''}',
                         'status': '${data['state'] ?? ''}',

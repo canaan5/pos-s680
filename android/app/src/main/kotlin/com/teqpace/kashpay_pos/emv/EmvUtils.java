@@ -471,6 +471,14 @@ public class EmvUtils {
 
     public static void loadAID() {
         EMVDevice emvDevice = POSDeviceManager.getInstance().getEmvDevice();
+        // Wipe whatever the kernel has from previous boots before adding ours.
+        // This forces a clean kernel-side state and helps unstick persistent
+        // torn-log entries tied to AIDs from interrupted prior transactions.
+        try {
+            emvDevice.removeAllAID();
+        } catch (Throwable t) {
+            Log.w("EmvUtils", "removeAllAID failed: " + t.getMessage());
+        }
         List<AID> list = getDefaultAIDList();
         for (AID aid : list) {
             emvDevice.addAID(aid);
@@ -508,6 +516,21 @@ public class EmvUtils {
 
     public static void loadCAPK() {
         EMVDevice emvDevice = POSDeviceManager.getInstance().getEmvDevice();
+        try {
+            emvDevice.removeAllCAPK();
+        } catch (Throwable t) {
+            Log.w("EmvUtils", "removeAllCAPK failed: " + t.getMessage());
+        }
+        try {
+            emvDevice.removeAllIPKRevoke();
+        } catch (Throwable t) {
+            Log.w("EmvUtils", "removeAllIPKRevoke failed: " + t.getMessage());
+        }
+        try {
+            emvDevice.expressPayDRLReset();
+        } catch (Throwable t) {
+            Log.w("EmvUtils", "expressPayDRLReset failed: " + t.getMessage());
+        }
         List<CAPK> list = getDefaultCAPKList();
         for (CAPK capk : list) {
             emvDevice.addCAPK(capk);
@@ -518,7 +541,7 @@ public class EmvUtils {
         try {
             // TMK
             String clearTmk = (new CryptoHelper()).getDecryptedValue(comkey, MainActivity.instance.TMK);
-            Log.d("EmvUtils", "clearTmk: " + clearTmk);
+            // Never log a cleartext key.
 
             if (clearTmk == null || clearTmk.isEmpty()) {
                 Log.e("EmvUtils", "Failed to decrypt TMK");
@@ -593,79 +616,9 @@ public class EmvUtils {
         }
     }
 
-    /**
-     * Decrypt PIN block to get plain PIN block
-     * @param encryptedPinBlock The encrypted PIN block (hex string)
-     * @return Plain PIN block (hex string)
-     */
-    public static String decryptPinBlock(String encryptedPinBlock) {
-        try {
-            if (MainActivity.instance.TPK == null || MainActivity.instance.TPK.isEmpty()) {
-                Log.e("EmvUtils", "TPK is not available for PIN block decryption");
-                return null;
-            }
-
-            CryptoHelper cryptoHelper = new CryptoHelper();
-            String plainPinBlock = cryptoHelper.getDecryptedValue(MainActivity.instance.TPK, encryptedPinBlock);
-
-            Log.d("EmvUtils", "Encrypted PIN block: " + encryptedPinBlock);
-            Log.d("EmvUtils", "Decrypted PIN block: " + plainPinBlock);
-
-            return plainPinBlock;
-        } catch (Exception e) {
-            Log.e("EmvUtils", "Error decrypting PIN block: " + e.getMessage());
-            e.printStackTrace();
-            return null;
-        }
-    }
-
-    /**
-     * Extract PIN from plain PIN block (ISO 9564-1 format)
-     * @param plainPinBlock Plain PIN block in hex format
-     * @param pan Primary Account Number (last 12 digits excluding check digit)
-     * @return PIN as string
-     */
-    public static String extractPinFromPinBlock(String plainPinBlock, String pan) {
-        try {
-            if (plainPinBlock == null || plainPinBlock.length() != 16) {
-                Log.e("EmvUtils", "Invalid PIN block length");
-                return null;
-            }
-
-            // Convert hex to bytes
-            byte[] pinBlockBytes = ByteUtils.hexString2ByteArray(plainPinBlock);
-
-            // First byte contains PIN length in lower nibble
-            int pinLength = pinBlockBytes[0] & 0x0F;
-
-            if (pinLength < 4 || pinLength > 12) {
-                Log.e("EmvUtils", "Invalid PIN length: " + pinLength);
-                return null;
-            }
-
-            // Extract PIN digits from the PIN block
-            StringBuilder pin = new StringBuilder();
-            for (int i = 0; i < pinLength; i++) {
-                int byteIndex = (i + 1) / 2;
-                int nibble;
-                if ((i + 1) % 2 == 0) {
-                    // Even position - lower nibble
-                    nibble = pinBlockBytes[byteIndex] & 0x0F;
-                } else {
-                    // Odd position - upper nibble
-                    nibble = (pinBlockBytes[byteIndex] >> 4) & 0x0F;
-                }
-                pin.append(nibble);
-            }
-
-            Log.d("EmvUtils", "Extracted PIN: " + pin.toString());
-            return pin.toString();
-        } catch (Exception e) {
-            Log.e("EmvUtils", "Error extracting PIN from PIN block: " + e.getMessage());
-            e.printStackTrace();
-            return null;
-        }
-    }
+    // PIN-block decryption / cleartext-PIN recovery was intentionally removed:
+    // the application processor must never be able to reconstruct a cleartext PIN
+    // (PCI-PTS). The live flow forwards the enciphered PIN block to the host as-is.
 
     public static int[] getTagList(String[] tags) {
         List<Integer> list = new ArrayList<>();
@@ -702,21 +655,28 @@ public class EmvUtils {
         }
 
         try {
-            // Check if data starts with tag "57" (Track2 TLV tag)
+            String value;
             if (track2Data.toUpperCase().startsWith("57")) {
-                // Parse as TLV to extract just the value
                 TLV tlv = TLVUtils.parseTLV(track2Data);
                 if (tlv != null && "57".equals(tlv.getTag().toUpperCase())) {
-                    return tlv.getValue().toUpperCase();
+                    value = tlv.getValue().toUpperCase();
+                } else {
+                    value = track2Data.toUpperCase();
                 }
+            } else {
+                value = track2Data.toUpperCase();
             }
 
-            // If not TLV format, return as-is (but ensure uppercase)
-            return track2Data.toUpperCase();
+            // EMV tag 57 is BCD-encoded; odd-length payloads end with an 'F' padding
+            // nibble that is NOT part of the Track 2 data. Strip it before the value
+            // goes into ISO 8583 F35 — some issuers reject Track 2 with trailing 'F'.
+            if (value.endsWith("F")) {
+                value = value.substring(0, value.length() - 1);
+            }
+            return value;
 
         } catch (Exception e) {
             Log.e("EmvUtils", "Error extracting Track2 value: " + e.getMessage());
-            // Fallback: return original data
             return track2Data.toUpperCase();
         }
     }
@@ -824,43 +784,6 @@ public class EmvUtils {
             return null;
         }
         return ByteUtils.byteArray2HexString(data);
-    }
-
-    /**
-     * Test method to demonstrate PIN block decryption
-     * Usage example for the PIN block issue you're experiencing
-     */
-    public static void testPinBlockDecryption() {
-        try {
-            // Your encrypted PIN block
-            String encryptedPinBlock = "d8b1e16ffcdf5697";
-
-            Log.d("EmvUtils", "=== PIN Block Decryption Test ===");
-            Log.d("EmvUtils", "Encrypted PIN block: " + encryptedPinBlock);
-
-            // Step 1: Decrypt the PIN block using TPK
-            String plainPinBlock = decryptPinBlock(encryptedPinBlock);
-            if (plainPinBlock != null) {
-                Log.d("EmvUtils", "Plain PIN block: " + plainPinBlock);
-
-                // Step 2: Extract PIN from the plain PIN block
-                // Note: You'll need the PAN (Primary Account Number) for proper PIN extraction
-                // For now, we'll just show the structure
-                String pin = extractPinFromPinBlock(plainPinBlock, "");
-                if (pin != null) {
-                    Log.d("EmvUtils", "Extracted PIN: " + pin);
-                } else {
-                    Log.e("EmvUtils", "Failed to extract PIN from plain PIN block");
-                }
-            } else {
-                Log.e("EmvUtils", "Failed to decrypt PIN block");
-            }
-
-            Log.d("EmvUtils", "=== End PIN Block Test ===");
-        } catch (Exception e) {
-            Log.e("EmvUtils", "Error in PIN block test: " + e.getMessage());
-            e.printStackTrace();
-        }
     }
 
 //    public void loadKeys(@NotNull String comKey, @NotNull String tmk, @NotNull String tmkKcv, @NotNull String tpk, @NotNull String tpkKcv, @NotNull String tsk, @NotNull String tskKcv) {
