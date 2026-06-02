@@ -265,15 +265,34 @@ class CashoutState extends ConsumerState<Cashout> {
             break;
 
           case 'MESSAGE_READY':
-            var content = jsonDecode(response['content']);
+            final content = jsonDecode(response['content']) as Map<String, dynamic>;
+            final iccData = '${content['iccData'] ?? ''}';
 
-            await getIt<IUserFacade>().cashOut(payload: content).then((response) {response
+            // Normalize the native EMV payload (built in MainActivity.kt) into
+            // the cashbridgepay POST /v1/business/pos/cashouts contract. The
+            // terminal + business are resolved server-side from the device
+            // token; `amount` is already in minor units (kobo) natively.
+            final cashoutPayload = <String, dynamic>{
+              'idempotency_key': '${content['serial'] ?? ref.read(userProvider).serial}-${DateTime.now().millisecondsSinceEpoch}',
+              'amount_minor': int.tryParse('${content['amount']}') ?? 0,
+              'fee_minor': int.tryParse('${content['fee'] ?? content['surcharge'] ?? 0}') ?? 0,
+              'pan': content['pan'],
+              'track2': content['track2'],
+              'pin_block': content['pinBlock'],
+              'expiry': content['expireDate'],
+              'icc_data': iccData,
+            };
+            if (content['processor'] != null) {
+              cashoutPayload['processor'] = content['processor'];
+            }
+
+            await getIt<IUserFacade>().cashOut(payload: cashoutPayload).then((response) {response
                 .fold(
                     (failure) {
 
                       UserProvider.methodChannel.invokeMethod('end-transaction', <String, String> {
                         'field39': "88",
-                        'field55': content["iccData"]
+                        'field55': iccData
                       });
 
                       ref.read(loadingProvider.notifier).hide(context);
@@ -291,27 +310,33 @@ class CashoutState extends ConsumerState<Cashout> {
                 },
                     (res) async {
 
-                      var user = ref.read(userProvider);
-
                       ref.read(loadingProvider.notifier).hide(context);
 
-                      AppDialog.showToast(context, ToastificationType.success, res['response_msg'], seconds: 8);
+                      // /pos/cashouts envelope: { success, message,
+                      // data:{cashout_id, state, stan, rrn, auth_code, response_code} }.
+                      final data = (res['data'] ?? const {}) as Map<String, dynamic>;
+                      final responseCode = '${data['response_code'] ?? '00'}';
+
+                      AppDialog.showToast(context, ToastificationType.success, '${res['message'] ?? 'Cashout processed'}', seconds: 8);
 
                       UserProvider.methodChannel.invokeMethod('end-transaction', <String, String> {
-                        'field39': res['response_code'],
-                        'field55': content["iccData"]
+                        'field39': responseCode,
+                        'field55': iccData
                       });
 
                       await Future.delayed(const Duration(milliseconds: 500));
 
-                      // Navigate to receipt screen with auto-print
-                      res['service'] = {
-                        "id": 6,
-                        "slug": "cashoutwithdrawal",
-                        "name": "CASHOUT/WITHDRAWAL"
-                      };
-
-                      final transaction = TransactionModel.fromJson(res);
+                      // Build the receipt transaction from the device-API shape.
+                      final transaction = TransactionModel.fromJson({
+                        'service': {'id': 6, 'slug': 'cashoutwithdrawal', 'name': 'CASHOUT/WITHDRAWAL'},
+                        'amount': (int.tryParse('${content['amount']}') ?? 0) / 100,
+                        'reference': '${data['rrn'] ?? data['cashout_id'] ?? ''}',
+                        'stan': '${data['stan'] ?? ''}',
+                        'status': '${data['state'] ?? ''}',
+                        'response_code': responseCode,
+                        'response_msg': '${res['message'] ?? ''}',
+                        'meta': {'auth_code': data['auth_code'], 'cashout_id': data['cashout_id']},
+                      });
 
                       ref.read(userProvider.notifier).refreshDashboard();
                       _resetForm();
