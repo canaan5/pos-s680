@@ -15,7 +15,9 @@ class Prefs {
   static const String biometryEnabled = "bio_enabled";
   static const String pin = "pin";
   static const String password = "password";
-  static const String balanceHidden = "balance_hidden";
+  // Epoch-millis of the operator's last successful login. Drives the
+  // operator-session window so the login gate isn't shown on every boot.
+  static const String loginAt = "login_at";
   static const String deviceId = "deviceId";
   static const String version = "version";
   static const String updateCount = "update_count";

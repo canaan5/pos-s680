@@ -60,7 +60,8 @@ final class _$UserApiService extends UserApiService {
   }
 
   @override
-  Future<Response<Map<String, dynamic>>> setPassword(Map<String, dynamic> data) {
+  Future<Response<Map<String, dynamic>>> setPassword(
+      Map<String, dynamic> data) {
     final Uri $url = Uri.parse(
         'https://api.cashbridgepay.com/v1/business/pos/credentials/password');
     final $body = data;

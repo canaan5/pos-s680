@@ -15,7 +15,6 @@ import 'package:kashpay_pos/app/utils/app-dialog.dart';
 import 'package:kashpay_pos/app/utils/app.dart';
 import 'package:kashpay_pos/app/utils/asset.dart';
 import 'package:kashpay_pos/app/utils/ui.dart';
-import 'package:kashpay_pos/app/widget/pin-input.dart';
 import 'package:kashpay_pos/app/widget/service_item.dart';
 import 'package:kashpay_pos/app/widget/transaction-list.dart';
 import 'package:kashpay_pos/app/widget/wallet_card.dart';
@@ -42,7 +41,6 @@ class HomeState extends ConsumerState<HomeScreen> with AutomaticKeepAliveClientM
   final cFormatter = NumberFormat.simpleCurrency(name: 'NGN', decimalDigits: 2);
   late final TextEditingController amountCtrl;
 
-  bool balanceHidden = false;
   bool loading = false;
   int? updateCount;
 
@@ -64,7 +62,6 @@ class HomeState extends ConsumerState<HomeScreen> with AutomaticKeepAliveClientM
   }
 
   void _initializeState() {
-    balanceHidden = Prefs.getBool(Prefs.balanceHidden);
     updateCount = Prefs.getInt(Prefs.updateCount);
   }
 
@@ -84,37 +81,6 @@ class HomeState extends ConsumerState<HomeScreen> with AutomaticKeepAliveClientM
 
        _dialog(updateCount!);
       }
-    }
-  }
-
-  void toggleBalanceVisibility() {
-
-    bool value = balanceHidden;
-
-    if ( value ) {
-      value = false;
-
-      setState(() {
-        balanceHidden = value;
-      });
-
-      Prefs.setBool(Prefs.balanceHidden, value);
-    } else {
-      AppDialog.openBottomSheet(context, "Input Admin PIN", PinInput(onInput: (pin) => authorizeCheck(pin)));
-    }
-  }
-
-  void authorizeCheck(String pin) {
-    var user = ref.watch(userProvider);
-
-    if ( user.adminPin == pin ){
-      Prefs.setBool(Prefs.balanceHidden, true);
-
-      setState(() {
-        balanceHidden = true;
-      });
-    } else{
-      AppDialog.showToast(context, ToastificationType.error, 'You\'re not permitted to view this action');
     }
   }
 
@@ -287,7 +253,6 @@ class HomeState extends ConsumerState<HomeScreen> with AutomaticKeepAliveClientM
   @override
   void dispose() {
     amountCtrl.dispose();
-    Prefs.setBool(Prefs.balanceHidden, balanceHidden);
     super.dispose();
   }
 
@@ -387,9 +352,7 @@ class HomeState extends ConsumerState<HomeScreen> with AutomaticKeepAliveClientM
   Widget _buildWalletCard(app, user) {
     return WalletCard(
       user: user,
-      balanceHidden: balanceHidden,
       loading: loading,
-      onToggleBalance: toggleBalanceVisibility,
       onRefresh: _getDashboard,
     );
   }

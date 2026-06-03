@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:kashpay_pos/app/contract/i_user_facade.dart';
 import 'package:kashpay_pos/app/di/service_locator.dart';
+import 'package:kashpay_pos/app/env.dart';
 import 'package:kashpay_pos/app/prefs.dart';
 import 'package:kashpay_pos/app/provider/app.dart';
 import 'package:kashpay_pos/app/provider/loading.dart';
@@ -79,9 +80,10 @@ class ActivationState extends ConsumerState<ActivationScreen> {
 
   // After the hardware authenticates (activation or silent re-auth), decide the
   // next step from the terminal's onboarding state: no password → set it up;
-  // password but no PIN → set the PIN; fully onboarded → the login gate. On a
-  // /me failure, fall back to the login gate (it self-heals to set-password if
-  // no password is actually on record).
+  // password but no PIN → set the PIN; fully onboarded → straight to the
+  // dashboard while the operator session is still valid, otherwise the login
+  // gate. On a /me failure, fall back to the login gate (it self-heals to
+  // set-password if no password is actually on record).
   Future<String> _nextRoute() async {
     final res = await getIt<IUserFacade>().me();
     bool passwordSet = true, pinSet = true;
@@ -92,7 +94,19 @@ class ActivationState extends ConsumerState<ActivationScreen> {
     });
     if (!passwordSet) return '/set-password';
     if (!pinSet) return '/set-pin';
+    // The device re-authenticated silently above; only re-prompt the operator
+    // for their login password once their session window has lapsed (or they
+    // explicitly logged out). This keeps them logged in across reboots.
+    if (_operatorSessionValid()) return '/';
     return '/login';
+  }
+
+  // True while the operator's last login is still within ENV.operatorSessionTtl.
+  bool _operatorSessionValid() {
+    final at = Prefs.getInt(Prefs.loginAt, def: 0) ?? 0;
+    if (at <= 0) return false;
+    final age = DateTime.now().millisecondsSinceEpoch - at;
+    return age >= 0 && age < ENV.operatorSessionTtl.inMilliseconds;
   }
 
   Future<void> submitActivation() async {

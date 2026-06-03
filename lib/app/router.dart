@@ -10,9 +10,6 @@ import 'package:kashpay_pos/app/screen/loader.dart';
 import 'package:kashpay_pos/app/screen/nav.dart';
 import 'package:kashpay_pos/app/screen/notification.dart';
 import 'package:kashpay_pos/app/screen/print-manager.dart';
-import 'package:kashpay_pos/app/screen/profile/admin_pin/admin-pin.dart';
-import 'package:kashpay_pos/app/screen/profile/admin_pin/change-admin-pin.dart';
-import 'package:kashpay_pos/app/screen/profile/admin_pin/create-pin.dart';
 import 'package:kashpay_pos/app/screen/profile/transaction_pin/change-pin.dart';
 import 'package:kashpay_pos/app/screen/profile/personal_details.dart';
 import 'package:kashpay_pos/app/screen/profile/profile.dart';
@@ -47,10 +44,7 @@ final GoRouter router = GoRouter(routes: [
 
   // Transaction Pin (local app gating)
   GoRoute(path: '/pin', builder: (context, state) => const PinScreen()),
-  GoRoute(path: '/admin-pin', builder: (context, state) => const AdminPinScreen()),
   GoRoute(path: '/pin/change-pin', builder: (context, state) => const ChangePinScreen()),
-  GoRoute(path: '/admin/create-pin', builder: (context, state) => const CreateAdminPin()),
-  GoRoute(path: '/admin/change-pin', builder: (context, state) => const ChangeAdminPin()),
 
   // Profile
   GoRoute(path: '/profile', builder: (context, state) => const ProfileScreen()),

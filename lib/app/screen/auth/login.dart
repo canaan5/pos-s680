@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:kashpay_pos/app/contract/i_user_facade.dart';
 import 'package:kashpay_pos/app/di/service_locator.dart';
+import 'package:kashpay_pos/app/prefs.dart';
 import 'package:kashpay_pos/app/provider/app.dart';
 import 'package:kashpay_pos/app/provider/loading.dart';
 import 'package:kashpay_pos/app/provider/user.dart';
@@ -54,6 +55,9 @@ class LoginState extends ConsumerState<LoginScreen> {
           },
         );
       }, (_) {
+        // Stamp the operator session so subsequent boots skip the login gate
+        // until ENV.operatorSessionTtl lapses (or the operator logs out).
+        Prefs.setInt(Prefs.loginAt, DateTime.now().millisecondsSinceEpoch);
         ref.read(loadingProvider.notifier).hide(context);
         if (mounted) context.go('/');
       });

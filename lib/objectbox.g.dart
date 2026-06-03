@@ -138,16 +138,6 @@ final _entities = <obx_int.ModelEntity>[
             type: 9,
             flags: 0),
         obx_int.ModelProperty(
-            id: const obx_int.IdUid(35, 3026005719364436056),
-            name: 'adminPin',
-            type: 9,
-            flags: 0),
-        obx_int.ModelProperty(
-            id: const obx_int.IdUid(36, 5916230667962137394),
-            name: 'hideBalance',
-            type: 1,
-            flags: 0),
-        obx_int.ModelProperty(
             id: const obx_int.IdUid(37, 4683382129088492353),
             name: 'pinScreen',
             type: 9,
@@ -253,7 +243,9 @@ obx_int.ModelDefinition getObjectBoxModel() {
         7092189621537101089,
         11723209001221802,
         5571083975256189707,
-        8820654558765787624
+        8820654558765787624,
+        3026005719364436056,
+        5916230667962137394
       ],
       retiredRelationUids: const [],
       modelVersion: 5,
@@ -323,7 +315,6 @@ obx_int.ModelDefinition getObjectBoxModel() {
           final terminalStatusOffset = fbb.writeString(object.terminalStatus);
           final bankOffset = fbb.writeString(object.bank);
           final otherNamesOffset = fbb.writeString(object.otherNames);
-          final adminPinOffset = fbb.writeString(object.adminPin);
           final pinScreenOffset = fbb.writeString(object.pinScreen);
           fbb.startTable(38);
           fbb.addInt64(0, object.id ?? 0);
@@ -344,8 +335,6 @@ obx_int.ModelDefinition getObjectBoxModel() {
           fbb.addOffset(31, terminalStatusOffset);
           fbb.addOffset(32, bankOffset);
           fbb.addOffset(33, otherNamesOffset);
-          fbb.addOffset(34, adminPinOffset);
-          fbb.addBool(35, object.hideBalance);
           fbb.addOffset(36, pinScreenOffset);
           fbb.finish(fbb.endTable());
           return object.id ?? 0;
@@ -390,12 +379,8 @@ obx_int.ModelDefinition getObjectBoxModel() {
               const fb.Float64Reader().vTableGet(buffer, rootOffset, 22, 0);
           final bankParam = const fb.StringReader(asciiOptimization: true)
               .vTableGet(buffer, rootOffset, 68, '');
-          final adminPinParam = const fb.StringReader(asciiOptimization: true)
-              .vTableGet(buffer, rootOffset, 72, '');
           final isLoggedInParam =
               const fb.BoolReader().vTableGet(buffer, rootOffset, 40, false);
-          final hideBalanceParam =
-              const fb.BoolReader().vTableGet(buffer, rootOffset, 74, false);
           final pinScreenParam = const fb.StringReader(asciiOptimization: true)
               .vTableGet(buffer, rootOffset, 76, '');
           final object = UserModel(
@@ -416,9 +401,7 @@ obx_int.ModelDefinition getObjectBoxModel() {
               accountNumber: accountNumberParam,
               balance: balanceParam,
               bank: bankParam,
-              adminPin: adminPinParam,
               isLoggedIn: isLoggedInParam,
-              hideBalance: hideBalanceParam,
               pinScreen: pinScreenParam);
 
           return object;
@@ -564,17 +547,9 @@ class UserModel_ {
   static final otherNames =
       obx.QueryStringProperty<UserModel>(_entities[1].properties[17]);
 
-  /// see [UserModel.adminPin]
-  static final adminPin =
-      obx.QueryStringProperty<UserModel>(_entities[1].properties[18]);
-
-  /// see [UserModel.hideBalance]
-  static final hideBalance =
-      obx.QueryBooleanProperty<UserModel>(_entities[1].properties[19]);
-
   /// see [UserModel.pinScreen]
   static final pinScreen =
-      obx.QueryStringProperty<UserModel>(_entities[1].properties[20]);
+      obx.QueryStringProperty<UserModel>(_entities[1].properties[18]);
 }
 
 /// [ActivityModel] entity fields to define ObjectBox queries.

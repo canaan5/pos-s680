@@ -38,10 +38,8 @@ mixin _$UserModel {
   String get accountNumber => throw _privateConstructorUsedError;
   double get balance => throw _privateConstructorUsedError;
   String get bank => throw _privateConstructorUsedError;
-  String get adminPin => throw _privateConstructorUsedError;
   Map<String, dynamic> get accessToken => throw _privateConstructorUsedError;
   bool get isLoggedIn => throw _privateConstructorUsedError;
-  bool get hideBalance => throw _privateConstructorUsedError;
   List<TransactionModel> get transactions => throw _privateConstructorUsedError;
   Map<String, dynamic> get wallet => throw _privateConstructorUsedError;
   Map<String, dynamic> get summary => throw _privateConstructorUsedError;
@@ -76,10 +74,8 @@ abstract class $UserModelCopyWith<$Res> {
       String accountNumber,
       double balance,
       String bank,
-      String adminPin,
       Map<String, dynamic> accessToken,
       bool isLoggedIn,
-      bool hideBalance,
       List<TransactionModel> transactions,
       Map<String, dynamic> wallet,
       Map<String, dynamic> summary,
@@ -116,10 +112,8 @@ class _$UserModelCopyWithImpl<$Res, $Val extends UserModel>
     Object? accountNumber = null,
     Object? balance = null,
     Object? bank = null,
-    Object? adminPin = null,
     Object? accessToken = null,
     Object? isLoggedIn = null,
-    Object? hideBalance = null,
     Object? transactions = null,
     Object? wallet = null,
     Object? summary = null,
@@ -194,10 +188,6 @@ class _$UserModelCopyWithImpl<$Res, $Val extends UserModel>
           ? _value.bank
           : bank // ignore: cast_nullable_to_non_nullable
               as String,
-      adminPin: null == adminPin
-          ? _value.adminPin
-          : adminPin // ignore: cast_nullable_to_non_nullable
-              as String,
       accessToken: null == accessToken
           ? _value.accessToken
           : accessToken // ignore: cast_nullable_to_non_nullable
@@ -205,10 +195,6 @@ class _$UserModelCopyWithImpl<$Res, $Val extends UserModel>
       isLoggedIn: null == isLoggedIn
           ? _value.isLoggedIn
           : isLoggedIn // ignore: cast_nullable_to_non_nullable
-              as bool,
-      hideBalance: null == hideBalance
-          ? _value.hideBalance
-          : hideBalance // ignore: cast_nullable_to_non_nullable
               as bool,
       transactions: null == transactions
           ? _value.transactions
@@ -256,10 +242,8 @@ abstract class _$$UserModelImplCopyWith<$Res>
       String accountNumber,
       double balance,
       String bank,
-      String adminPin,
       Map<String, dynamic> accessToken,
       bool isLoggedIn,
-      bool hideBalance,
       List<TransactionModel> transactions,
       Map<String, dynamic> wallet,
       Map<String, dynamic> summary,
@@ -294,10 +278,8 @@ class __$$UserModelImplCopyWithImpl<$Res>
     Object? accountNumber = null,
     Object? balance = null,
     Object? bank = null,
-    Object? adminPin = null,
     Object? accessToken = null,
     Object? isLoggedIn = null,
-    Object? hideBalance = null,
     Object? transactions = null,
     Object? wallet = null,
     Object? summary = null,
@@ -372,10 +354,6 @@ class __$$UserModelImplCopyWithImpl<$Res>
           ? _value.bank
           : bank // ignore: cast_nullable_to_non_nullable
               as String,
-      adminPin: null == adminPin
-          ? _value.adminPin
-          : adminPin // ignore: cast_nullable_to_non_nullable
-              as String,
       accessToken: null == accessToken
           ? _value._accessToken
           : accessToken // ignore: cast_nullable_to_non_nullable
@@ -383,10 +361,6 @@ class __$$UserModelImplCopyWithImpl<$Res>
       isLoggedIn: null == isLoggedIn
           ? _value.isLoggedIn
           : isLoggedIn // ignore: cast_nullable_to_non_nullable
-              as bool,
-      hideBalance: null == hideBalance
-          ? _value.hideBalance
-          : hideBalance // ignore: cast_nullable_to_non_nullable
               as bool,
       transactions: null == transactions
           ? _value._transactions
@@ -431,10 +405,8 @@ class _$UserModelImpl implements _UserModel {
       this.accountNumber = '',
       this.balance = 0,
       this.bank = '',
-      this.adminPin = '',
       final Map<String, dynamic> accessToken = const {},
       this.isLoggedIn = false,
-      this.hideBalance = false,
       final List<TransactionModel> transactions = const [],
       final Map<String, dynamic> wallet = const {},
       final Map<String, dynamic> summary = const {},
@@ -498,9 +470,6 @@ class _$UserModelImpl implements _UserModel {
   @override
   @JsonKey()
   final String bank;
-  @override
-  @JsonKey()
-  final String adminPin;
   final Map<String, dynamic> _accessToken;
   @override
   @JsonKey()
@@ -513,9 +482,6 @@ class _$UserModelImpl implements _UserModel {
   @override
   @JsonKey()
   final bool isLoggedIn;
-  @override
-  @JsonKey()
-  final bool hideBalance;
   final List<TransactionModel> _transactions;
   @override
   @JsonKey()
@@ -549,7 +515,7 @@ class _$UserModelImpl implements _UserModel {
 
   @override
   String toString() {
-    return 'UserModel(id: $id, address: $address, avatar: $avatar, businessName: $businessName, email: $email, firstName: $firstName, otherNames: $otherNames, level: $level, tid: $tid, mid: $mid, name: $name, phone: $phone, serial: $serial, terminalStatus: $terminalStatus, accountNumber: $accountNumber, balance: $balance, bank: $bank, adminPin: $adminPin, accessToken: $accessToken, isLoggedIn: $isLoggedIn, hideBalance: $hideBalance, transactions: $transactions, wallet: $wallet, summary: $summary, pinScreen: $pinScreen)';
+    return 'UserModel(id: $id, address: $address, avatar: $avatar, businessName: $businessName, email: $email, firstName: $firstName, otherNames: $otherNames, level: $level, tid: $tid, mid: $mid, name: $name, phone: $phone, serial: $serial, terminalStatus: $terminalStatus, accountNumber: $accountNumber, balance: $balance, bank: $bank, accessToken: $accessToken, isLoggedIn: $isLoggedIn, transactions: $transactions, wallet: $wallet, summary: $summary, pinScreen: $pinScreen)';
   }
 
   @override
@@ -579,14 +545,10 @@ class _$UserModelImpl implements _UserModel {
                 other.accountNumber == accountNumber) &&
             (identical(other.balance, balance) || other.balance == balance) &&
             (identical(other.bank, bank) || other.bank == bank) &&
-            (identical(other.adminPin, adminPin) ||
-                other.adminPin == adminPin) &&
             const DeepCollectionEquality()
                 .equals(other._accessToken, _accessToken) &&
             (identical(other.isLoggedIn, isLoggedIn) ||
                 other.isLoggedIn == isLoggedIn) &&
-            (identical(other.hideBalance, hideBalance) ||
-                other.hideBalance == hideBalance) &&
             const DeepCollectionEquality()
                 .equals(other._transactions, _transactions) &&
             const DeepCollectionEquality().equals(other._wallet, _wallet) &&
@@ -616,10 +578,8 @@ class _$UserModelImpl implements _UserModel {
         accountNumber,
         balance,
         bank,
-        adminPin,
         const DeepCollectionEquality().hash(_accessToken),
         isLoggedIn,
-        hideBalance,
         const DeepCollectionEquality().hash(_transactions),
         const DeepCollectionEquality().hash(_wallet),
         const DeepCollectionEquality().hash(_summary),
@@ -659,10 +619,8 @@ abstract class _UserModel implements UserModel {
       final String accountNumber,
       final double balance,
       final String bank,
-      final String adminPin,
       final Map<String, dynamic> accessToken,
       final bool isLoggedIn,
-      final bool hideBalance,
       final List<TransactionModel> transactions,
       final Map<String, dynamic> wallet,
       final Map<String, dynamic> summary,
@@ -707,13 +665,9 @@ abstract class _UserModel implements UserModel {
   @override
   String get bank;
   @override
-  String get adminPin;
-  @override
   Map<String, dynamic> get accessToken;
   @override
   bool get isLoggedIn;
-  @override
-  bool get hideBalance;
   @override
   List<TransactionModel> get transactions;
   @override

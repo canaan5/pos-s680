@@ -18,17 +18,13 @@ import '../utils/asset.dart';
 
 class WalletCard extends ConsumerWidget {
   final dynamic user;
-  final bool balanceHidden;
   final bool loading;
-  final VoidCallback onToggleBalance;
   final VoidCallback onRefresh;
 
   const WalletCard({
     super.key,
     required this.user,
-    required this.balanceHidden,
     required this.loading,
-    required this.onToggleBalance,
     required this.onRefresh,
   });
 
@@ -71,36 +67,19 @@ class WalletCard extends ConsumerWidget {
         Row(
           children: [
             Semantics(
-              label: balanceHidden ? 'Account balance: ${cFormatter.format(user.balance)}' : 'Account balance hidden',
-              button: true,
-              child: GestureDetector(
-                onTap: onToggleBalance,
-                child: Text(
-                  !balanceHidden ? '₦-------' : cFormatter.format(user.balance),
-                  style: GoogleFonts.inter(
-                    color: app.theme == ThemeMode.dark ? darkColor[1] : Colors.white,
-                    fontSize: 22.sp,
-                    letterSpacing: 1.2,
-                    height: 0,
-                    fontWeight: FontWeight.w700
-                  )
-                ),
-              ),
-            ),
-            Expanded(
-              child: GestureDetector(
-                onTap: onToggleBalance,
-                child: Container(
-                  padding: const EdgeInsets.all(10),
-                  alignment: Alignment.centerLeft,
-                  child: SvgPicture.asset(
-                    Asset.eyeOff,
-                    width: 4.w,
-                    colorFilter: ColorFilter.mode(Colors.white.withValues(alpha: 0.5), BlendMode.srcIn)
-                  )
+              label: 'Account balance: ${cFormatter.format(user.balance)}',
+              child: Text(
+                cFormatter.format(user.balance),
+                style: GoogleFonts.inter(
+                  color: app.theme == ThemeMode.dark ? darkColor[1] : Colors.white,
+                  fontSize: 22.sp,
+                  letterSpacing: 1.2,
+                  height: 0,
+                  fontWeight: FontWeight.w700
                 )
               ),
             ),
+            const Spacer(),
             if (loading)
               const SpinKitSpinningLines(
                 color: yellowColour,

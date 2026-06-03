@@ -229,27 +229,6 @@ class UserProvider extends StateNotifier<UserModel> {
     );
   }
 
-  void onAdminPin(String value) {
-    state = state.copyWith(
-      adminPin: value,
-    );
-  }
-
-  // Set + persist the local admin PIN (operator gating is local on the device;
-  // there is no device API for PINs). Survives restarts via objectbox.
-  void persistAdminPin(String value) {
-    state = state.copyWith(adminPin: value);
-    final box = objectBox.store.box<UserModel>();
-    box.removeAll();
-    box.put(state);
-  }
-
-  void onHideBalance(bool value) {
-    state = state.copyWith(
-      hideBalance: value,
-    );
-  }
-
   void onPinScreen(String value) {
     state = state.copyWith(
       pinScreen: value,
@@ -304,6 +283,8 @@ class UserProvider extends StateNotifier<UserModel> {
     await storage.delete(key: Prefs.accessToken, iOptions: io, aOptions: ao);
     await storage.delete(key: Prefs.refreshToken, iOptions: io, aOptions: ao);
     Prefs.setString(Prefs.accessToken, '');
+    // End the operator session so the next boot shows the login gate again.
+    Prefs.setInt(Prefs.loginAt, 0);
 
     state = state.copyWith(isLoggedIn: false);
   }

@@ -586,13 +586,6 @@ class _ProfileMenuSection extends ConsumerWidget {
             onTap: () => context.push('/pin'),
           ),
           _buildDivider(),
-          _buildMenuItem(
-            title: "Admin Pin",
-            icon: Asset.lock,
-            iconColor: errorColour,
-            onTap: () => context.push('/admin-pin'),
-          ),
-          _buildDivider(),
           _buildThemeSelector(ref),
           _buildDivider(),
           _buildMenuItem(

@@ -15,4 +15,12 @@ class ENV {
   static const channel = "POS";
 
   static const autoUpdateCount = 5;
+
+  // How long an operator's password login stays valid before the login gate is
+  // shown again. The device itself stays authenticated to the backend
+  // independently (device secret + silent token refresh), so a reboot no longer
+  // forces the operator to re-enter their password — only an expired session or
+  // an explicit logout does. Tune this to trade convenience against how often
+  // the operator must re-prove the login password.
+  static const operatorSessionTtl = Duration(days: 7);
 }

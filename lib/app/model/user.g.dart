@@ -25,10 +25,8 @@ _$UserModelImpl _$$UserModelImplFromJson(Map<String, dynamic> json) =>
       accountNumber: json['account_number'] as String? ?? '',
       balance: (json['balance'] as num?)?.toDouble() ?? 0,
       bank: json['bank'] as String? ?? '',
-      adminPin: json['admin_pin'] as String? ?? '',
       accessToken: json['access_token'] as Map<String, dynamic>? ?? const {},
       isLoggedIn: json['is_logged_in'] as bool? ?? false,
-      hideBalance: json['hide_balance'] as bool? ?? false,
       transactions: (json['transactions'] as List<dynamic>?)
               ?.map((e) => TransactionModel.fromJson(e as Map<String, dynamic>))
               .toList() ??
@@ -57,10 +55,8 @@ Map<String, dynamic> _$$UserModelImplToJson(_$UserModelImpl instance) =>
       'account_number': instance.accountNumber,
       'balance': instance.balance,
       'bank': instance.bank,
-      'admin_pin': instance.adminPin,
       'access_token': instance.accessToken,
       'is_logged_in': instance.isLoggedIn,
-      'hide_balance': instance.hideBalance,
       'transactions': instance.transactions,
       'wallet': instance.wallet,
       'summary': instance.summary,
