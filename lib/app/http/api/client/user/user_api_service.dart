@@ -37,6 +37,25 @@ abstract class UserApiService extends ChopperService {
   @Post(path: '/auth/refresh')
   Future<Response<Map<String, dynamic>>> refresh(@body Map<String, dynamic> data);
 
+  //******************************** OPERATOR CREDENTIALS ********************************** */
+
+  // Onboarding (first boot, after activation): set the operator login password.
+  // body: { password }
+  @Post(path: '/credentials/password')
+  Future<Response<Map<String, dynamic>>> setPassword(@body Map<String, dynamic> data);
+
+  // Onboarding: set the 4-digit transaction PIN. body: { pin }
+  @Post(path: '/credentials/pin')
+  Future<Response<Map<String, dynamic>>> setPin(@body Map<String, dynamic> data);
+
+  // The gate to the dashboard: verify the operator login password. body: { password }
+  @Post(path: '/login')
+  Future<Response<Map<String, dynamic>>> login(@body Map<String, dynamic> data);
+
+  // Verify the transaction PIN before a money-movement action. body: { pin }
+  @Post(path: '/transaction-pin/verify')
+  Future<Response<Map<String, dynamic>>> verifyPin(@body Map<String, dynamic> data);
+
   //******************************** TERMINAL DATA ********************************** */
 
   // This terminal's own record (identity + status). Replaces legacy /dashboard.

@@ -68,12 +68,31 @@ class ActivationState extends ConsumerState<ActivationScreen> {
       final ok = await ref.read(userProvider.notifier).authenticate(serial, secret);
       if (ok) {
         await ref.read(userProvider.notifier).onAuthenticated(ref);
-        if (mounted) context.go('/');
+        final next = await _nextRoute();
+        if (mounted) context.go(next);
         return;
       }
     }
 
     if (mounted) setState(() => checking = false);
+  }
+
+  // After the hardware authenticates (activation or silent re-auth), decide the
+  // next step from the terminal's onboarding state: no password → set it up;
+  // password but no PIN → set the PIN; fully onboarded → the login gate. On a
+  // /me failure, fall back to the login gate (it self-heals to set-password if
+  // no password is actually on record).
+  Future<String> _nextRoute() async {
+    final res = await getIt<IUserFacade>().me();
+    bool passwordSet = true, pinSet = true;
+    res.fold((_) {}, (env) {
+      final data = (env['data'] ?? env) as Map;
+      passwordSet = data['password_set'] == true;
+      pinSet = data['pin_set'] == true;
+    });
+    if (!passwordSet) return '/set-password';
+    if (!pinSet) return '/set-pin';
+    return '/login';
   }
 
   Future<void> submitActivation() async {
@@ -101,8 +120,11 @@ class ActivationState extends ConsumerState<ActivationScreen> {
         final data = (envelope['data'] ?? envelope) as Map<String, dynamic>;
         await ref.read(userProvider.notifier).storeSession(data, serial);
         await ref.read(userProvider.notifier).onAuthenticated(ref);
+        final next = await _nextRoute();
+        if (!mounted) return;
         ref.read(loadingProvider.notifier).hide(context);
-        if (mounted) context.go('/');
+        // Freshly activated → onboarding starts at set-password.
+        context.go(next);
       });
     });
   }

@@ -1,6 +1,9 @@
 import 'package:go_router/go_router.dart';
 import 'package:kashpay_pos/app/screen/auth/activate.dart';
 import 'package:kashpay_pos/app/screen/auth/enable-biometry.dart';
+import 'package:kashpay_pos/app/screen/auth/set-password.dart';
+import 'package:kashpay_pos/app/screen/auth/set-transaction-pin.dart';
+import 'package:kashpay_pos/app/screen/auth/login.dart';
 import 'package:kashpay_pos/app/screen/history.dart';
 import 'package:kashpay_pos/app/screen/landing.dart';
 import 'package:kashpay_pos/app/screen/loader.dart';
@@ -30,8 +33,13 @@ final GoRouter router = GoRouter(routes: [
   GoRoute(path: "/", builder: (context, state) => const AppNavScreen()),
   GoRoute(path: '/loader', builder: (context, state) => const LoaderScreen()),
   GoRoute(path: '/landing', builder: (context, state) => const LandingScreen()),
-  // Device activation / silent device-secret auth (replaces password login).
+  // Device activation / silent device-secret auth (binds the hardware).
   GoRoute(path: '/activate', builder: (context, state) => const ActivationScreen()),
+  // Post-activation onboarding + login gate (operator credentials):
+  // activation → set-password → set-pin → login → dashboard.
+  GoRoute(path: '/set-password', builder: (context, state) => const SetPasswordScreen()),
+  GoRoute(path: '/set-pin', builder: (context, state) => const SetTransactionPinScreen()),
+  GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
   GoRoute(path: '/enable-biometry', builder: (context, state) => const EnableBiometryScreen()),
 
   GoRoute(path: '/notification', builder: (context, state) => const NotificationScreen()),

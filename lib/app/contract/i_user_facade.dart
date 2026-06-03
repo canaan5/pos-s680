@@ -20,6 +20,20 @@ abstract class IUserFacade {
   // Exchange a device refresh token for a fresh access token.
   Future<Either<ServerFailure, Map<String, dynamic>>> refresh({required Map<String, dynamic> payload});
 
+  // --- Operator credentials (onboarding + login gate) ---
+
+  // Onboarding: set the operator login password. payload: { password }
+  Future<Either<ServerFailure, Map<String, dynamic>>> setPassword({required Map<String, dynamic> payload});
+
+  // Onboarding: set the 4-digit transaction PIN. payload: { pin }
+  Future<Either<ServerFailure, Map<String, dynamic>>> setPin({required Map<String, dynamic> payload});
+
+  // Gate to the dashboard: verify the operator login password. payload: { password }
+  Future<Either<ServerFailure, Map<String, dynamic>>> login({required Map<String, dynamic> payload});
+
+  // Verify the transaction PIN before money moves. payload: { pin }
+  Future<Either<ServerFailure, Map<String, dynamic>>> verifyPin({required Map<String, dynamic> payload});
+
   // --- Terminal data ---
 
   // The terminal's own record (identity + status). Replaces legacy /dashboard.

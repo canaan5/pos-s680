@@ -68,6 +68,74 @@ class UserFacade with HttpHandlerMixin implements IUserFacade {
   }
 
   @override
+  Future<Either<ServerFailure, Map<String, dynamic>>> setPassword({required Map<String, dynamic> payload}) async {
+    Response? result;
+    try {
+      final result = await getIt<UserApiService>().setPassword(payload);
+
+      if (result.isSuccessful) {
+        return right(result.body ?? const {});
+      } else {
+        final ApiResponse response = ApiResponse.fromJson(result.error as Map<String, dynamic>);
+        return left(ServerFailure.apiFailure(success: response.success, message: response.message, data: response.data, errors: response.errors));
+      }
+    } catch (e) {
+      return left(ServerFailure.serverError(message: catchExceptions(result, e)));
+    }
+  }
+
+  @override
+  Future<Either<ServerFailure, Map<String, dynamic>>> setPin({required Map<String, dynamic> payload}) async {
+    Response? result;
+    try {
+      final result = await getIt<UserApiService>().setPin(payload);
+
+      if (result.isSuccessful) {
+        return right(result.body ?? const {});
+      } else {
+        final ApiResponse response = ApiResponse.fromJson(result.error as Map<String, dynamic>);
+        return left(ServerFailure.apiFailure(success: response.success, message: response.message, data: response.data, errors: response.errors));
+      }
+    } catch (e) {
+      return left(ServerFailure.serverError(message: catchExceptions(result, e)));
+    }
+  }
+
+  @override
+  Future<Either<ServerFailure, Map<String, dynamic>>> login({required Map<String, dynamic> payload}) async {
+    Response? result;
+    try {
+      final result = await getIt<UserApiService>().login(payload);
+
+      if (result.isSuccessful) {
+        return right(result.body ?? const {});
+      } else {
+        final ApiResponse response = ApiResponse.fromJson(result.error as Map<String, dynamic>);
+        return left(ServerFailure.apiFailure(success: response.success, message: response.message, data: response.data, errors: response.errors));
+      }
+    } catch (e) {
+      return left(ServerFailure.serverError(message: catchExceptions(result, e)));
+    }
+  }
+
+  @override
+  Future<Either<ServerFailure, Map<String, dynamic>>> verifyPin({required Map<String, dynamic> payload}) async {
+    Response? result;
+    try {
+      final result = await getIt<UserApiService>().verifyPin(payload);
+
+      if (result.isSuccessful) {
+        return right(result.body ?? const {});
+      } else {
+        final ApiResponse response = ApiResponse.fromJson(result.error as Map<String, dynamic>);
+        return left(ServerFailure.apiFailure(success: response.success, message: response.message, data: response.data, errors: response.errors));
+      }
+    } catch (e) {
+      return left(ServerFailure.serverError(message: catchExceptions(result, e)));
+    }
+  }
+
+  @override
   Future<Either<ServerFailure, Map<String, dynamic>>> me() async {
     Response? result;
     try {

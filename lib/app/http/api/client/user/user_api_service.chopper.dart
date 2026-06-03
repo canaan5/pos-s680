@@ -60,6 +60,62 @@ final class _$UserApiService extends UserApiService {
   }
 
   @override
+  Future<Response<Map<String, dynamic>>> setPassword(Map<String, dynamic> data) {
+    final Uri $url = Uri.parse(
+        'https://api.cashbridgepay.com/v1/business/pos/credentials/password');
+    final $body = data;
+    final Request $request = Request(
+      'POST',
+      $url,
+      client.baseUrl,
+      body: $body,
+    );
+    return client.send<Map<String, dynamic>, Map<String, dynamic>>($request);
+  }
+
+  @override
+  Future<Response<Map<String, dynamic>>> setPin(Map<String, dynamic> data) {
+    final Uri $url = Uri.parse(
+        'https://api.cashbridgepay.com/v1/business/pos/credentials/pin');
+    final $body = data;
+    final Request $request = Request(
+      'POST',
+      $url,
+      client.baseUrl,
+      body: $body,
+    );
+    return client.send<Map<String, dynamic>, Map<String, dynamic>>($request);
+  }
+
+  @override
+  Future<Response<Map<String, dynamic>>> login(Map<String, dynamic> data) {
+    final Uri $url =
+        Uri.parse('https://api.cashbridgepay.com/v1/business/pos/login');
+    final $body = data;
+    final Request $request = Request(
+      'POST',
+      $url,
+      client.baseUrl,
+      body: $body,
+    );
+    return client.send<Map<String, dynamic>, Map<String, dynamic>>($request);
+  }
+
+  @override
+  Future<Response<Map<String, dynamic>>> verifyPin(Map<String, dynamic> data) {
+    final Uri $url = Uri.parse(
+        'https://api.cashbridgepay.com/v1/business/pos/transaction-pin/verify');
+    final $body = data;
+    final Request $request = Request(
+      'POST',
+      $url,
+      client.baseUrl,
+      body: $body,
+    );
+    return client.send<Map<String, dynamic>, Map<String, dynamic>>($request);
+  }
+
+  @override
   Future<Response<Map<String, dynamic>>> me() {
     final Uri $url =
         Uri.parse('https://api.cashbridgepay.com/v1/business/pos/me');
