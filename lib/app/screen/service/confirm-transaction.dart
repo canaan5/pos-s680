@@ -1,6 +1,5 @@
 import 'package:dartz/dartz.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:gap/gap.dart';
@@ -9,8 +8,10 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:kashpay_pos/app/contract/core/failures.dart';
 import 'package:kashpay_pos/app/contract/i_payment_facade.dart';
+import 'package:kashpay_pos/app/contract/i_user_facade.dart';
 import 'package:kashpay_pos/app/di/service_locator.dart';
 import 'package:kashpay_pos/app/model/payment.dart';
+import 'package:kashpay_pos/app/model/service.dart';
 import 'package:kashpay_pos/app/model/transaction.dart';
 import 'package:kashpay_pos/app/prefs.dart';
 import 'package:kashpay_pos/app/provider/app.dart';
@@ -30,8 +31,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:simple_shadow/simple_shadow.dart';
 import 'package:toastification/toastification.dart';
 
-import '../../env.dart';
-
 
 class ConfirmTransaction extends ConsumerStatefulWidget {
   const ConfirmTransaction({super.key});
@@ -48,108 +47,91 @@ class ConfirmTransactionState extends ConsumerState<ConfirmTransaction> {
 
     final user = ref.watch(userProvider);
     final payment = ref.watch(paymentProvider);
-    Map<String, dynamic> payload = {};
     var prefs = await SharedPreferences.getInstance();
     var tid = prefs.get('tid');
 
-    String serviceSlug = payment.serviceId;
+    final String serviceSlug = payment.serviceId;
 
     ref.read(loadingProvider.notifier).show(context, 'Processing transaction, Please wait...');
 
-    switch ( serviceSlug ) {
-      case 'banktransfer':
-        String narration = payment.narration;
-        if ( narration.isEmpty ) {
-          narration = user.name;
-        }
-
-        payload = {
-          "account_number": payment.accountNumber,
-          "bank_code": payment.bankCode,
-          "bank": payment.bank,
-          "amount": payment.amount,
-          "account_name": payment.accountName,
-          "narration": narration,
-          "latitude": payment.latitude,
-          "longitude": payment.longitude,
-        };
-        break;
-
-      case 'internetdata':
-        serviceSlug = 'internet-data';
-        payload = {
-          "amount": payment.package['amount'],
-          "code": payment.package['code'],
-          "network": payment.code == '' ? payment.provider.toLowerCase() : payment.code,
-          "phone" : payment.recipient,
-          "latitude": payment.latitude,
-          "longitude": payment.longitude,
-        };
-        break;
-
-      case 'airtime':
-        payload = {
-          "network": payment.provider.toLowerCase(),
-          "amount": payment.amount,
-          "phone" : payment.recipient,
-          "latitude": payment.latitude,
-          "longitude": payment.longitude,
-        };
-        break;
-      case 'electricity':
-        payload = {
-          "amount": payment.amount,
-          "type": payment.type.toLowerCase(),
-          "code": payment.code,
-          "name" : payment.name,
-          "meter" : payment.recipient,
-          "phone" : payment.phone,
-          "address" : payment.address,
-          "latitude": payment.latitude,
-          "longitude": payment.longitude,
-        };
-        break;
-
-      case 'cabletv':
-        serviceSlug = 'cabletv';
-        payload = {
-          "provider": payment.provider.toLowerCase(),
-          "account_id" : payment.recipient,
-          "package": payment.package['code'],
-          "phone" : payment.phone,
-          "name" : payment.name,
-          // "address" : payment.address,
-          "latitude": payment.latitude,
-          "longitude": payment.longitude,
-        };
-        break;
-
-      case 'betting':
-        payload = {
-          "service": payment.service,
-          "provider": payment.provider,
-          "recipient" : payment.recipient,
-          "amount": payment.amount,
-          "name" : payment.name,
-          "code" : payment.code,
-          "latitude": payment.latitude,
-          "longitude": payment.longitude,
-        };
-        break;
+    // Verify the operator's transaction PIN server-side before any debit. The
+    // device API takes no `pin` in the purchase/transfer body (unlike the
+    // legacy backend); /transaction-pin/verify is the gate.
+    final pinOk = (await getIt<IUserFacade>().verifyPin(payload: {'pin': pin}))
+        .fold((_) => false, (_) => true);
+    if (!pinOk) {
+      ref.read(loadingProvider.notifier).hide(context);
+      AppDialog.showToast(context, ToastificationType.error, 'Incorrect transaction PIN');
+      return;
     }
 
-    payload['save'] = payment.saveBeneficiary;
-    payload['pin'] = pin;
-    payload['CHANNEL'] =  ENV.channel;
-    payload['DEVICE'] = ENV.device;
-    payload['payment_data'] = payment.paymentData;
+    // Amount in major units (naira). Data/cable amounts come from the chosen
+    // plan (payment.amount is left 0 for those by onPackage).
+    final double amount = (serviceSlug == 'internetdata' || serviceSlug == 'cabletv')
+        ? ((payment.package['amount'] as num?)?.toDouble() ?? payment.amount)
+        : payment.amount;
+
+    // The network/provider slug the backend expects (lowercase). The select
+    // widgets stash the slug in payment.code (id); fall back to the display name.
+    final String slug = (payment.code.isNotEmpty ? payment.code : payment.provider).toLowerCase();
 
     Either<ServerFailure, Map<String, dynamic>> response;
-    if ( serviceSlug == 'banktransfer' ) {
-      response = await getIt<IPaymentFacade>().transfer(payload: payload);
-    }
-    else {
-      response = await getIt<IPaymentFacade>().purchase(service: serviceSlug, payload: payload);
+
+    if (serviceSlug == 'banktransfer') {
+      String narration = payment.narration;
+      if (narration.isEmpty) narration = user.name;
+      response = await getIt<IPaymentFacade>().transfer(payload: {
+        'account_number': payment.accountNumber,
+        'bank_code': payment.bankCode,
+        'amount': amount.toStringAsFixed(2), // transfer amount is a decimal string
+        'narration': narration,
+        'save_beneficiary': payment.saveBeneficiary,
+      });
+    } else {
+      late String purchaseService;
+      late Map<String, dynamic> payload;
+      switch (serviceSlug) {
+        case 'airtime':
+          purchaseService = 'airtime';
+          payload = {'network': slug, 'phone': payment.recipient, 'amount': amount};
+          break;
+        case 'internetdata':
+          purchaseService = 'data';
+          payload = {
+            'network': slug,
+            'phone': payment.recipient,
+            'plan_code': (payment.package['code'] ?? '').toString(),
+            'amount': amount,
+          };
+          break;
+        case 'electricity':
+          purchaseService = 'electricity';
+          payload = {
+            'disco': payment.code,
+            'meter_number': payment.recipient,
+            'meter_type': payment.type.toLowerCase(),
+            'amount': amount,
+          };
+          break;
+        case 'cabletv':
+          purchaseService = 'cable';
+          payload = {
+            'provider': slug,
+            'smartCardNumber': payment.recipient,
+            'bouquet_code': (payment.package['code'] ?? '').toString(),
+            'amount': amount,
+          };
+          break;
+        case 'betting':
+          purchaseService = 'betting';
+          payload = {'provider': payment.provider, 'customer_id': payment.recipient, 'amount': amount};
+          break;
+        default:
+          ref.read(loadingProvider.notifier).hide(context);
+          AppDialog.showToast(context, ToastificationType.error, 'Unsupported service');
+          return;
+      }
+      response = await getIt<IPaymentFacade>().purchase(service: purchaseService, payload: payload);
     }
 
     response.fold((failure) {
@@ -176,7 +158,7 @@ class ConfirmTransactionState extends ConsumerState<ConfirmTransaction> {
       ref.read(userProvider.notifier).refreshDashboard();
 
       if ( res['success'] == true ) {
-        AppDialog.showToast(context, ToastificationType.success, res['message']);
+        AppDialog.showToast(context, ToastificationType.success, (res['message'] ?? 'Transaction successful').toString());
 
         if ( pin.toString().isNotEmpty ) {
           FlutterSecureStorage storage = const FlutterSecureStorage();
@@ -188,10 +170,10 @@ class ConfirmTransactionState extends ConsumerState<ConfirmTransaction> {
           );
         }
       } else {
-        AppDialog.showToast(context, ToastificationType.error, res['message'], seconds: 10);
+        AppDialog.showToast(context, ToastificationType.error, (res['message'] ?? 'Transaction failed').toString(), seconds: 10);
       }
 
-      TransactionModel transaction = TransactionModel.fromJson(res['data']);
+      final TransactionModel transaction = _buildTransaction(payment, amount, (res['data'] as Map<String, dynamic>?) ?? const {});
 
       await UserProvider.methodChannel.invokeMethod('print-transaction', PrintUtil.transactionPrintData(user, transaction, tid.toString()));
 
@@ -204,6 +186,31 @@ class ConfirmTransactionState extends ConsumerState<ConfirmTransaction> {
       );
 
     });
+  }
+
+  // Maps a device VAS response (BillPaymentResponse / TransferResponse) into the
+  // firmware's TransactionModel for the receipt + print path. The device
+  // responses carry no ServiceModel (which TransactionModel requires), so it's
+  // built from the in-flight payment context.
+  TransactionModel _buildTransaction(PaymentModel payment, double amount, Map<String, dynamic> data) {
+    final bool isTransfer = payment.serviceId == 'banktransfer';
+    final double fee = (num.tryParse('${data['fee']}') ?? payment.fee).toDouble();
+    return TransactionModel(
+      service: ServiceModel(slug: payment.serviceId, name: payment.service),
+      provider: payment.provider,
+      amount: (num.tryParse('${data['amount']}') ?? amount).toDouble(),
+      charge: fee,
+      totalAmount: amount + fee,
+      reference: (data['reference'] ?? data['id'] ?? '').toString(),
+      status: (data['status'] ?? 'successful').toString(),
+      recipient: isTransfer ? payment.accountNumber : payment.recipient,
+      bankName: isTransfer ? (data['bank_name'] ?? payment.bank).toString() : payment.provider,
+      accountName: isTransfer ? (data['account_name'] ?? payment.accountName).toString() : payment.name,
+      address: payment.address,
+      powerToken: (data['token'] ?? '').toString(),
+      createdAt: (data['completed_at'] ?? data['created_at'] ?? '').toString(),
+      meta: data,
+    );
   }
 
   @override

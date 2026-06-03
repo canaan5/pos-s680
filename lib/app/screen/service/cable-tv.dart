@@ -445,7 +445,7 @@ class CableTvState extends ConsumerState<CableTvScreen> {
                       Padding(
                         padding: EdgeInsets.symmetric(vertical: 3.h),
                         child: InkWell(
-                          onTap: () => AppDialog.openBottomSheet(context, height: 50, "Select Provider", SelectProviderWidget(providers: providers, onSelect: (name) => _packages(name))),
+                          onTap: () => AppDialog.openBottomSheet(context, height: 50, "Select Provider", SelectProviderWidget(providers: providers, onSelect: (provider) => _packages(provider.id))),
                           child: Card(
                             margin: const EdgeInsets.all(0),
                             color: app.isDark() ? darkColor[9] : Colors.white,

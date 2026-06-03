@@ -12,7 +12,6 @@ import 'package:kashpay_pos/app/contract/i_payment_facade.dart';
 import 'package:kashpay_pos/app/di/service_locator.dart';
 import 'package:kashpay_pos/app/dto/beneficiary.dart';
 import 'package:kashpay_pos/app/dto/provider.dart';
-import 'package:kashpay_pos/app/dto/service_provider.dart';
 import 'package:kashpay_pos/app/provider/app.dart';
 import 'package:kashpay_pos/app/provider/loading.dart';
 import 'package:kashpay_pos/app/provider/payment.dart';
@@ -106,7 +105,7 @@ class BettingState extends ConsumerState<BettingScreen> {
           });
 
           await Future.delayed(200.milliseconds);
-          AppDialog.openBottomSheet(context, "Select Provider", SelectProviderWidget(providers: providers, onSelect: (ServiceProviderDto provider) {}));
+          AppDialog.openBottomSheet(context, "Select Provider", SelectProviderWidget(providers: providers, onSelect: (provider) {}));
         }
 
       });
@@ -385,7 +384,7 @@ class BettingState extends ConsumerState<BettingScreen> {
 
                     if ( payment.provider.isEmpty)
                       InkWell(
-                        onTap: () => AppDialog.openBottomSheet(context, "Select Provider", SelectProviderWidget(providers: providers, onSelect: () {})),
+                        onTap: () => AppDialog.openBottomSheet(context, "Select Provider", SelectProviderWidget(providers: providers, onSelect: (provider) {})),
                         child: Card(
                           margin: const EdgeInsets.all(0),
                           color: app.isDark() ? primaryColour[11] : Colors.white,

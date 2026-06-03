@@ -2,48 +2,85 @@ import 'dart:io';
 
 import 'package:chopper/chopper.dart';
 import 'package:http/io_client.dart' as http;
-import 'package:kashpay_pos/app/dto/bank_list.dart';
-import 'package:kashpay_pos/app/dto/packages_dto.dart';
-import 'package:kashpay_pos/app/dto/provider.dart';
 import 'package:kashpay_pos/app/env.dart';
 import 'package:kashpay_pos/app/http/helper/converter.dart';
 import 'package:kashpay_pos/app/http/helper/my-interceptor.dart';
-import 'package:kashpay_pos/app/model/api-response.dart';
-import 'package:kashpay_pos/app/model/service.dart';
-import 'package:kashpay_pos/app/model/transaction.dart';
 import 'package:pretty_chopper_logger/pretty_chopper_logger.dart';
 
 part 'payment_api_service.chopper.dart';
 
 
-@ChopperApi(baseUrl: '${ENV.baseUrl}/v1')
+// Device-facing VAS API on the cashbridgepay backend — bill payment (airtime,
+// data, electricity, cable, betting) under /bills and bank transfer under
+// /transfer, both rooted at ENV.deviceApi (/v1/business/pos). Auth + business
+// are derived from the device token (no X-Business-ID), same as the rest of the
+// device API. See backend/docs/pos_terminal_device_integration_milestones.md.
+// The legacy kashpay /v1/services/* surface is gone.
+@ChopperApi(baseUrl: '${ENV.baseUrl}${ENV.deviceApi}')
 abstract class PaymentApiService extends ChopperService {
-  //***************************** HTTP REQUESTS ********************************** */
 
-  @Get(path: '/services/{service}/providers')
-  Future<Response<Map<String, dynamic>>> providers(@Path() String service);
+  // ───────────────────────── Bill payment — lookups ─────────────────────────
 
-  @Get(path: '/services/{service}/{provider}/plans')
-  Future<Response<Map<String, dynamic>>> packages(@Path() String service, @Path() String provider);
+  @Get(path: '/bills/data-plans')
+  Future<Response<Map<String, dynamic>>> dataPlans(@Query('network') String network);
 
-  @Get(path: '/services/electricity/discos')
-  Future<Response<Map<String, dynamic>>> powerPackages();
+  @Get(path: '/bills/betting/providers')
+  Future<Response<Map<String, dynamic>>> bettingProviders();
 
-  @Post(path: '/services/{service}/validate')
-  Future<Response<Map<String, dynamic>>> validateAccount(@Path() String service, @body Map<String, dynamic> payload);
+  @Get(path: '/bills/electricity/discos')
+  Future<Response<Map<String, dynamic>>> electricityDiscos();
 
-  @Get(path: '/services/transfer/banks')
-  Future<Response<Map<String, dynamic>>> bankList();
+  @Get(path: '/bills/tv/providers')
+  Future<Response<Map<String, dynamic>>> tvProviders();
 
-  @Post(path: '/services/{service}/purchase')
-  Future<Response<Map<String, dynamic>>> purchase(@Path() String service, @body Map<String, dynamic> payload);
+  @Get(path: '/bills/tv/bouquets')
+  Future<Response<Map<String, dynamic>>> tvBouquets(@Query('service_id') String serviceId);
 
-  @Post(path: '/services/transfer')
-  Future<Response<Map<String, dynamic>>> transfer(@body Map<String, dynamic> payload);
+  // ──────────────────────── Bill payment — validation ───────────────────────
+
+  @Post(path: '/bills/validate/meter')
+  Future<Response<Map<String, dynamic>>> validateMeter(@body Map<String, dynamic> payload);
+
+  @Post(path: '/bills/validate/smart-card')
+  Future<Response<Map<String, dynamic>>> validateSmartCard(@body Map<String, dynamic> payload);
+
+  @Post(path: '/bills/validate/betting')
+  Future<Response<Map<String, dynamic>>> validateBetting(@body Map<String, dynamic> payload);
+
+  // ──────────────────────── Bill payment — purchases ────────────────────────
+
+  @Post(path: '/bills/airtime')
+  Future<Response<Map<String, dynamic>>> purchaseAirtime(@body Map<String, dynamic> payload);
+
+  @Post(path: '/bills/data')
+  Future<Response<Map<String, dynamic>>> purchaseData(@body Map<String, dynamic> payload);
+
+  @Post(path: '/bills/electricity')
+  Future<Response<Map<String, dynamic>>> purchaseElectricity(@body Map<String, dynamic> payload);
+
+  @Post(path: '/bills/cable')
+  Future<Response<Map<String, dynamic>>> purchaseCable(@body Map<String, dynamic> payload);
+
+  @Post(path: '/bills/betting')
+  Future<Response<Map<String, dynamic>>> fundBetting(@body Map<String, dynamic> payload);
+
+  // ───────────────────────────── Bank transfer ──────────────────────────────
+
+  @Get(path: '/transfer/banks')
+  Future<Response<Map<String, dynamic>>> banks();
+
+  @Get(path: '/transfer/beneficiaries')
+  Future<Response<Map<String, dynamic>>> transferBeneficiaries();
+
+  @Post(path: '/transfer/name-enquiry')
+  Future<Response<Map<String, dynamic>>> nameEnquiry(@body Map<String, dynamic> payload);
+
+  @Post(path: '/transfer')
+  Future<Response<Map<String, dynamic>>> initiateTransfer(@body Map<String, dynamic> payload);
 
 
   static PaymentApiService create() {
-    Uri uri = Uri.parse('${ENV.baseUrl}/v1');
+    Uri uri = Uri.parse('${ENV.baseUrl}${ENV.deviceApi}');
 
     final client = ChopperClient(
       baseUrl: uri,
@@ -53,16 +90,10 @@ abstract class PaymentApiService extends ChopperService {
       services: [
         _$PaymentApiService(),
       ],
-      converter: const JsonSerializableConverter({
-        TransactionModel: TransactionModel.fromJsonFactory,
-        PackagesDto: PackagesDto.fromJsonFactory,
-        BankListDto: BankListDto.fromJsonFactory,
-        ProviderDto: ProviderDto.fromJsonFactory,
-        ServiceModel: ServiceModel.fromJsonFactory,
-      }),
-      errorConverter: const JsonSerializableConverter({
-        ApiResponse: ApiResponse.fromJsonFactory,
-      }),
+      // Full-envelope converter: result.body is {success, message, data} (data
+      // may be an object or a list). The facade reshapes from there.
+      converter: const EnvelopeJsonConverter(),
+      errorConverter: const EnvelopeJsonConverter(),
       interceptors: [
         MyInterceptor(),
         CurlInterceptor(),

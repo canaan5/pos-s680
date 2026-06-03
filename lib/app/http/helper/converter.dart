@@ -7,6 +7,33 @@ import 'package:kashpay_pos/app/prefs.dart';
 
 typedef JsonFactory<T> = T Function(Map<String, dynamic> json);
 
+/// Converter for the device VAS API (bill payment + transfer). Unlike
+/// [JsonSerializableConverter] it does **not** unwrap `body['data']` — it
+/// returns the full response envelope (`{success, message, data}`) as the body
+/// so the VAS facade/screens can read `body['success']` and `body['data']`
+/// uniformly, whether `data` is an object or a list. It still stamps
+/// channel/version onto write bodies. Decoding falls back to chopper's
+/// [JsonConverter] for both success and error responses.
+class EnvelopeJsonConverter extends JsonConverter {
+  const EnvelopeJsonConverter();
+
+  @override
+  Request convertRequest(Request request) {
+    var req = super.convertRequest(request);
+
+    if ([HttpMethod.Post, HttpMethod.Patch, HttpMethod.Put].contains(req.method)) {
+      final decoded = jsonDecode(req.body);
+      if (decoded is Map) {
+        decoded['channel'] = ENV.channel;
+        decoded['version'] = Prefs.getString(Prefs.version);
+        req = req.copyWith(body: jsonEncode(decoded));
+      }
+    }
+
+    return req;
+  }
+}
+
 class JsonSerializableConverter extends JsonConverter
     implements Converter, ErrorConverter {
   final Map<Type, JsonFactory> factories;
