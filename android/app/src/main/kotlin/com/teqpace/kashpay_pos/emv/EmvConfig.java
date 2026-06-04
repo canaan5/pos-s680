@@ -21,9 +21,15 @@ public class EmvConfig {
     public static final byte TRANS_REFER_CURRENCY_EXP = 0x02;
     public static final boolean FORCE_ONLINE = true;
     public static final TerminalType TERMINAL_TYPE = TerminalType.TYPE_M_SERVER_ON_OFF;
-    public static final boolean SUPPORT_QPBOC = true;
-    public static final boolean SUPPORT_PAYPASS = true;
-    public static final boolean SUPPORT_PAYWAVE = true;
+    // Contactless kernels (PayPass / PayWave / qPBOC). Cash-out is contact-only
+    // for this terminal, so disable them to avoid PayPass torn-log recovery
+    // callbacks (onTornTransRecoverData) firing on every contact transaction
+    // due to stale torn-records the kernel persists from prior interrupted
+    // sessions. If contactless support is needed later, re-enable per kernel
+    // and ensure processEnd() is called after every transaction.
+    public static final boolean SUPPORT_QPBOC = false;
+    public static final boolean SUPPORT_PAYPASS = false;
+    public static final boolean SUPPORT_PAYWAVE = false;
     public static final byte[] PAYPASS_MERCHANT_CUSTOM_DATA = ByteUtils.hexString2ByteArray("1122334455667788990011223344556677889900");
     public static final byte PAYPASS_CARD_DATA_INPUT_CAPABILITY = 0x00;
     public static final byte PAYPASS_SECURITY_CAPABILITY = 0x08;

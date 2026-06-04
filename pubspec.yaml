@@ -120,3 +120,9 @@ flutter:
     - assets/images/icons/
     - assets/images/slides/
     - assets/images/bills/
+    - assets/patterns/
+
+  fonts:
+    - family: ClashDisplay
+      fonts:
+        - asset: assets/fonts/ClashDisplay-Variable.ttf

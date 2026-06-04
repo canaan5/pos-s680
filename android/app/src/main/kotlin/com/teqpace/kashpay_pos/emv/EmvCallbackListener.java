@@ -29,6 +29,7 @@ import com.trendit.basesdk.device.emv.EmvConstants;
 import com.trendit.basesdk.device.emv.IccCardInfo;
 import com.trendit.basesdk.device.emv.PINResult;
 import com.trendit.basesdk.device.emv.TornTransData;
+import com.trendit.basesdk.device.msr.MSRTrackData;
 import com.trendit.basesdk.device.picc.PICCCardDevice;
 import com.trendit.basesdk.device.pinpad.OnPinPadEventListener;
 import com.trendit.basesdk.device.pinpad.PINPadConstants;
@@ -133,22 +134,10 @@ public class EmvCallbackListener extends EMVTransListener {
     }
 
     private int credentialVerify() {
-        TLV tlvCardHolderType = getTLV(0x9F62);
-        if (tlvCardHolderType == null || tlvCardHolderType.getLength() == 0 || tlvCardHolderType.getByteValue() == null) {
-            return EmvConstants.App_Confirm_Failure;
-        }
-        int cardHolderType = tlvCardHolderType.getByteValue()[0];
-        if (cardHolderType >= MAX_ID_TYPE_NUM) {
-            return EmvConstants.App_Confirm_Failure;
-        }
-        TLV tlvCardHolderNO = getTLV(0x9F61);
-        if (tlvCardHolderNO == null || tlvCardHolderNO.getByteValue() == null) {
-            return EmvConstants.App_Confirm_Failure;
-        }
-        Message message = mHandler.obtainMessage(MSG_ID_SHOW_CREDENTIAL_VERIFY_DIALOG, cardHolderType, 0, new String(tlvCardHolderNO.getByteValue()));
-        mHandler.sendMessage(message);
-        LockUtils.toWait(0);
-        return mHandler.getResult();
+        // No manual cardholder credential verification on this device — auto-approve.
+        // (Previous implementation deferred to a UI dialog that was never wired up,
+        // causing transactions to hang until the 60s EMV timeout.)
+        return EmvConstants.App_Confirm_OK;
     }
 
     private int showProcessPrompt(int promptType) {
@@ -182,47 +171,61 @@ public class EmvCallbackListener extends EMVTransListener {
 
     private int emvProcessRefer(int referType) {
         IccCardInfo cardInfo = emvDevice.getIccCardInfo();
-        if (cardInfo == null) {
+        if (cardInfo == null || TextUtils.isEmpty(cardInfo.getCardNO())) {
             setReferResult(referType == EMVTransListener.REFER_TYPE_ICC ? "Z2" : null, (byte) 0x00);
             return EmvConstants.App_Confirm_Cancel;
         }
-        if (TextUtils.isEmpty(cardInfo.getCardNO())) {
-            setReferResult(referType == EMVTransListener.REFER_TYPE_ICC ? "Z2" : null, (byte) 0x00);
-            return EmvConstants.App_Confirm_Cancel;
-        }
-
-        mHandler.sendMessage(mHandler.obtainMessage(MSG_ID_SHOW_CALL_BANK_DIALOG, cardInfo.getCardNO()));
-        LockUtils.toWait(0);
-
-        mHandler.sendMessage(mHandler.obtainMessage(MSG_ID_SHOW_REFERRAL_DIALOG));
-        LockUtils.toWait(0);
-        if (mHandler.getResult() == EmvConstants.App_Confirm_OK) {
-            setReferResult(referType == EMVTransListener.REFER_TYPE_ICC ? "Y2" : null, (byte) 0x40);
-        } else {
-            setReferResult(referType == EMVTransListener.REFER_TYPE_ICC ? "Z2" : null, (byte) 0x00);
-        }
+        // No manual call-bank/referral step — let the kernel continue.
+        setReferResult(referType == EMVTransListener.REFER_TYPE_ICC ? "Y2" : null, (byte) 0x40);
         return EmvConstants.App_Confirm_OK;
     }
 
     private int chooseAID(List<AIDSelect> appList) {
-        if (appList == null || appList.size() == 0) {
+        if (appList == null || appList.isEmpty()) {
             return 0;
         }
-        String[] aids = new String[appList.size()];
-        for (int i = 0; i < aids.length; i++) {
-            String value;
-            if (!TextUtils.isEmpty(appList.get(i).getPreferName())) {
-                value = appList.get(i).getPreferName();
-            } else if (!TextUtils.isEmpty(appList.get(i).getAppLabel())) {
-                value = appList.get(i).getAppLabel();
-            } else {
-                value = ByteUtils.byteArray2HexString(appList.get(i).getAid());
-            }
-            aids[i] = value;
+        // Log every candidate so any future EMV_Result_CancelTransErr (-210) is
+        // diagnosable from the card's actual AID list.
+        for (int i = 0; i < appList.size(); i++) {
+            AIDSelect a = appList.get(i);
+            String aidHex = a.getAid() == null ? "" : ByteUtils.byteArray2HexString(a.getAid());
+            Log.d(EmvConfig.TAG, "AID candidate " + i + ": " + aidHex
+                    + " preferName=" + a.getPreferName()
+                    + " appLabel=" + a.getAppLabel());
         }
-        mHandler.sendMessage(mHandler.obtainMessage(MSG_ID_SHOW_AID_CHOOSE_DIALOG, aids));
-        LockUtils.toWait(0);
-        return mHandler.getResult();
+        // Prefer schemes in this order: Verve, Mastercard, Visa, anything else.
+        // Index 0 isn't always the issuer-preferred app on co-branded cards
+        // (e.g. Verve+Discover), and selecting the wrong one trips the kernel
+        // into CancelTransErr because we don't have the matching CAPK / config.
+        int chosen = preferredAidIndex(appList);
+        Log.d(EmvConfig.TAG, "Auto-selecting AID " + chosen + " of " + appList.size() + " candidates");
+        return chosen;
+    }
+
+    private static int preferredAidIndex(List<AIDSelect> appList) {
+        // RID prefixes (5 bytes, hex).
+        final String VERVE_RID   = "A000000371"; // Verve (Discover-issued RID)
+        final String VERVE_ISW   = "A000000167"; // Interswitch Verve proprietary
+        final String MC_RID      = "A000000004"; // Mastercard
+        final String VISA_RID    = "A000000003"; // Visa
+        final String[][] priorities = {
+                { VERVE_RID, VERVE_ISW },
+                { MC_RID },
+                { VISA_RID },
+        };
+        for (String[] tier : priorities) {
+            for (int i = 0; i < appList.size(); i++) {
+                String aid = ByteUtils.byteArray2HexString(appList.get(i).getAid());
+                if (aid == null) continue;
+                String aidUpper = aid.toUpperCase();
+                for (String rid : tier) {
+                    if (aidUpper.startsWith(rid)) {
+                        return i;
+                    }
+                }
+            }
+        }
+        return 0;
     }
 
     private void waitRFCardRemove() {
@@ -251,7 +254,10 @@ public class EmvCallbackListener extends EMVTransListener {
 
     private PINResult inputPassword(long amount, int pinRetryCount, int pinMode, byte[] arith) {
         IccCardInfo iccCardInfo = emvDevice.getIccCardInfo();
-        String cardNo = iccCardInfo.getCardNO();
+        String cardNo = iccCardInfo == null ? null : iccCardInfo.getCardNO();
+        Log.d(EmvConfig.TAG, "pinpad> input mode=" + pinMode
+                + " cardNo=" + (cardNo == null ? "null" : ("len=" + cardNo.length()))
+                + " arithLen=" + (arith == null ? -1 : arith.length));
         int pinBlockMode;
         byte[] panBlock;
 
@@ -278,15 +284,24 @@ public class EmvCallbackListener extends EMVTransListener {
         pinBlockBuildInfo.setPinRetryCount(pinRetryCount);
         pinBlockBuildInfo.setAmount(amount);
 
+        Log.d(EmvConfig.TAG, "pinpad> listenForPinBlock mode=" + pinBlockMode
+                + " tpkIdx=" + tpkIndex + " panLen=" + panBlock.length
+                + " amount=" + amount);
         pinPadDevice.listenForPinBlock(pinBlockBuildInfo, new OnPinPadEventListener() {
 
             @Override
             public void onInputResult(int retCode, byte[] data) {
+                Log.d(EmvConfig.TAG, "pinpad> onInputResult retCode=" + retCode
+                        + " dataLen=" + (data == null ? -1 : data.length));
                 if (retCode == PINPadConstants.RESULT_SUCCESS) {
                     pinResult.setResultCode(PINResult.PIN_Input_Success);
                     pinResult.setPinBlock(data);
                 } else if (retCode == PINPadConstants.RESULT_BY_PASS) {
                     pinResult.setResultCode(PINResult.PIN_Input_Success);
+                } else if (retCode == PINPadConstants.RESULT_CANCEL) {
+                    pinResult.setResultCode(PINResult.PIN_Input_Cancel);
+                } else if (retCode == PINPadConstants.RESULT_ERR_TIMEOUT) {
+                    pinResult.setResultCode(PINResult.PIN_Input_Timeout);
                 } else {
                     pinResult.setResultCode(PINResult.PIN_Input_Failure);
                 }
@@ -304,6 +319,7 @@ public class EmvCallbackListener extends EMVTransListener {
 
     @Override
     public int onRFCardRemove() {
+        Log.d(EmvConfig.TAG, "cb> onRFCardRemove");
         LedControl.removeCard();
         waitRFCardRemove();
         return EmvConstants.App_Confirm_OK;
@@ -311,6 +327,7 @@ public class EmvCallbackListener extends EMVTransListener {
 
     @Override
     public PINResult onInputPwd(int pinRetryCount, int pinMode, byte[] arith) {
+        Log.d(EmvConfig.TAG, "cb> onInputPwd retry=" + pinRetryCount + " mode=" + pinMode);
         LedControl.processing();
         this.pinMode = pinMode;
         pinResult = inputPassword(transData.getAmount(), pinRetryCount, pinMode, arith);
@@ -319,32 +336,112 @@ public class EmvCallbackListener extends EMVTransListener {
 
     @Override
     public int onWaitAppSelect(List<AIDSelect> appList) {
+        Log.d(EmvConfig.TAG, "cb> onWaitAppSelect count=" + (appList == null ? 0 : appList.size()));
         return chooseAID(appList);
     }
 
     @Override
     public int onShowPrompt(int promptType) {
+        Log.d(EmvConfig.TAG, "cb> onShowPrompt type=" + promptType);
         return showProcessPrompt(promptType);
     }
 
     @Override
     public int onCredentialVerify() {
+        Log.d(EmvConfig.TAG, "cb> onCredentialVerify");
         return credentialVerify();
     }
 
     @Override
     public int onEmvProcessRefer(int referType) {
+        Log.d(EmvConfig.TAG, "cb> onEmvProcessRefer type=" + referType);
         return emvProcessRefer(referType);
     }
 
     @Override
     public int onTornTransRecoverData(TornTransData transData) {
+        // Return OK (the SDK's default semantic) so the kernel proceeds with
+        // whatever torn-recovery sequence it thinks is needed. We previously
+        // tried Cancel here but the kernel interprets Cancel destructively in
+        // some states, immediately producing IccCommandErr (-205) before any
+        // card-side work happens. With PayPass kernel disabled in the term
+        // config below, this callback shouldn't fire on contact cash-out flows.
+        long auth = transData == null ? -1 : transData.getAmountAuth();
+        Log.d(EmvConfig.TAG, "cb> onTornTransRecoverData -> OK (auth=" + auth + ")");
+        return EmvConstants.App_Confirm_OK;
+    }
+
+    @Override
+    public void onFindMagCard(MSRTrackData msrTrackData) {
+        Log.d(EmvConfig.TAG, "cb> onFindMagCard");
+    }
+
+    @Override
+    public void onFindCPUCard(int channelType) {
+        Log.d(EmvConfig.TAG, "cb> onFindCPUCard channel=" + channelType);
+    }
+
+    @Override
+    public void onReadCardError(int errorCode) {
+        // Critical diagnostic — kernel silently calls this on card I/O failures.
+        Log.e(EmvConfig.TAG, "cb> onReadCardError code=" + errorCode);
+    }
+
+    @Override
+    public int onDiscoverOperatorSpecExtendLog() {
+        Log.d(EmvConfig.TAG, "cb> onDiscoverOperatorSpecExtendLog");
+        return EmvConstants.App_Confirm_OK;
+    }
+
+    @Override
+    public int onDiscoverDPasOperatorSpecProcessBeforeGPO() {
+        Log.d(EmvConfig.TAG, "cb> onDiscoverDPasOperatorSpecProcessBeforeGPO");
+        return EmvConstants.App_Confirm_OK;
+    }
+
+    @Override
+    public int onDiscoverOperatorSpecPostComplete() {
+        Log.d(EmvConfig.TAG, "cb> onDiscoverOperatorSpecPostComplete");
+        return EmvConstants.App_Confirm_OK;
+    }
+
+    @Override
+    public int onAppConfigTagSets() {
+        Log.d(EmvConfig.TAG, "cb> onAppConfigTagSets");
+        return EmvConstants.App_Confirm_OK;
+    }
+
+    @Override
+    public int onTagCheckAfterAppDataRead() {
+        Log.d(EmvConfig.TAG, "cb> onTagCheckAfterAppDataRead");
         return EmvConstants.App_Confirm_OK;
     }
 
     @Override
     public void onTransResult(int code) {
         Log.e(EmvConfig.TAG, "transOnline emv" + code);
+        if (code != 0 && code != EmvConstants.EMV_Result_OnlineWait) {
+            // Dump card-state tags on any non-success result so EMV_Result_CancelTransErr
+            // (-210) and friends are diagnosable without a card-trace rerun.
+            // 8F=CAPK index, 9F06=AID, 95=TVR, 9B=TSI, 9F33=Terminal Capabilities,
+            // 9F34=CVM Results, 9F27=Cryptogram Information Data, 9F36=ATC,
+            // 9F10=Issuer Application Data, 9F26=Application Cryptogram.
+            try {
+                Log.e(EmvConfig.TAG, "emv-fail dump:"
+                        + " aid=" + EmvUtils.getTagString("9F06")
+                        + " capkIdx=" + EmvUtils.getTagString("8F")
+                        + " tvr=" + EmvUtils.getTagString("95")
+                        + " tsi=" + EmvUtils.getTagString("9B")
+                        + " termCap=" + EmvUtils.getTagString("9F33")
+                        + " cvmRes=" + EmvUtils.getTagString("9F34")
+                        + " cid=" + EmvUtils.getTagString("9F27")
+                        + " atc=" + EmvUtils.getTagString("9F36")
+                        + " iad=" + EmvUtils.getTagString("9F10")
+                        + " ac=" + EmvUtils.getTagString("9F26"));
+            } catch (Throwable t) {
+                Log.e(EmvConfig.TAG, "emv-fail dump failed: " + t.getMessage());
+            }
+        }
         if (listener != null) {
             if(pinMode == PINResult.PIN_MODE__OFFLINE_PLAIN || pinMode == PINResult.PIN_MODE__OFFLINE_ENCRYPT) {
                 //Offline plaintext processes do not require pinBlock
