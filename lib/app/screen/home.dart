@@ -127,12 +127,20 @@ class HomeState extends ConsumerState<HomeScreen>
           failure.map(
             serverError: (e) {
               if (mounted) {
-                AppDialog.showToast(context, ToastificationType.error, e.message);
+                AppDialog.showToast(
+                  context,
+                  ToastificationType.error,
+                  e.message,
+                );
               }
             },
             apiFailure: (e) {
               if (mounted) {
-                AppDialog.showToast(context, ToastificationType.error, e.message!);
+                AppDialog.showToast(
+                  context,
+                  ToastificationType.error,
+                  e.message!,
+                );
               }
             },
           );
@@ -142,28 +150,32 @@ class HomeState extends ConsumerState<HomeScreen>
             setState(() {
               loading = false;
             });
-            ref.read(userProvider.notifier).onTerminal(
-                (success['data'] ?? success) as Map<String, dynamic>);
+            ref
+                .read(userProvider.notifier)
+                .onTerminal(
+                  (success['data'] ?? success) as Map<String, dynamic>,
+                );
           }
         },
       );
 
       final balRes = await getIt<IUserFacade>().balance();
       if (!mounted) return;
-      balRes.fold(
-        (failure) {},
-        (success) {
-          ref.read(userProvider.notifier).applyBalance(
-              (success['data'] ?? success) as Map<String, dynamic>);
-        },
-      );
+      balRes.fold((failure) {}, (success) {
+        ref
+            .read(userProvider.notifier)
+            .applyBalance((success['data'] ?? success) as Map<String, dynamic>);
+      });
     } catch (e) {
       if (mounted) {
         setState(() {
           loading = false;
         });
         AppDialog.showToast(
-            context, ToastificationType.error, 'An unexpected error occurred');
+          context,
+          ToastificationType.error,
+          'An unexpected error occurred',
+        );
       }
     }
   }
@@ -173,7 +185,9 @@ class HomeState extends ConsumerState<HomeScreen>
 
     try {
       if (!forceUpdate && mounted) {
-        ref.read(loadingProvider.notifier).show(context, 'Checking for update...');
+        ref
+            .read(loadingProvider.notifier)
+            .show(context, 'Checking for update...');
       }
 
       final packageInfo = await PackageInfo.fromPlatform();
@@ -196,7 +210,11 @@ class HomeState extends ConsumerState<HomeScreen>
           }
 
           if (mounted) {
-            AppDialog.showToast(context, ToastificationType.success, data['message']);
+            AppDialog.showToast(
+              context,
+              ToastificationType.success,
+              data['message'],
+            );
 
             if (data['success'] == true) {
               AppDialog.openBottomSheet(
@@ -204,7 +222,11 @@ class HomeState extends ConsumerState<HomeScreen>
                 "App Update",
                 height: 40,
                 canUpdateApp: true,
-                AppUpdate(data: data['data'], version: version, forceUpdate: true),
+                AppUpdate(
+                  data: data['data'],
+                  version: version,
+                  forceUpdate: true,
+                ),
               );
             }
           }
@@ -301,7 +323,7 @@ class HomeState extends ConsumerState<HomeScreen>
   Widget _header(dynamic user) {
     final name = (user.businessName as String).isNotEmpty
         ? user.businessName as String
-        : 'Cashbridge Pay';
+        : 'Cashbridge Business';
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -338,7 +360,10 @@ class HomeState extends ConsumerState<HomeScreen>
               Asset.notification,
               width: 26,
               height: 26,
-              colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+              colorFilter: const ColorFilter.mode(
+                Colors.white,
+                BlendMode.srcIn,
+              ),
             ),
           ),
         ],
@@ -408,8 +433,10 @@ class HomeState extends ConsumerState<HomeScreen>
                 Asset.eyeOff,
                 width: 18,
                 height: 18,
-                colorFilter:
-                    const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+                colorFilter: const ColorFilter.mode(
+                  Colors.white,
+                  BlendMode.srcIn,
+                ),
               ),
             ),
           ],
@@ -428,8 +455,7 @@ class HomeState extends ConsumerState<HomeScreen>
           _actionTile(
             label: 'Cashout',
             icon: Asset.cashout,
-            onTap: () =>
-                _goService('Cashout', 'cashoutwithdrawal', '/cashout'),
+            onTap: () => _goService('Cashout', 'cashoutwithdrawal', '/cashout'),
           ),
           _actionTile(
             label: 'Transfer',
@@ -476,8 +502,10 @@ class HomeState extends ConsumerState<HomeScreen>
                 icon,
                 width: 24,
                 height: 24,
-                colorFilter:
-                    const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+                colorFilter: const ColorFilter.mode(
+                  Colors.white,
+                  BlendMode.srcIn,
+                ),
               ),
             ),
             const SizedBox(height: 6),
@@ -519,7 +547,7 @@ class HomeState extends ConsumerState<HomeScreen>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Wallet account',
+                  'Account number',
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w400,
@@ -563,8 +591,10 @@ class HomeState extends ConsumerState<HomeScreen>
                 Asset.copy,
                 width: 18,
                 height: 18,
-                colorFilter:
-                    const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+                colorFilter: const ColorFilter.mode(
+                  Colors.white,
+                  BlendMode.srcIn,
+                ),
               ),
             ),
           ),
@@ -677,8 +707,8 @@ class HomeState extends ConsumerState<HomeScreen>
 
   // ─── Transaction history ───
   Widget _transactionsCard(dynamic user) {
-    final List<TransactionModel> transactions =
-        (user.transactions as List).cast<TransactionModel>();
+    final List<TransactionModel> transactions = (user.transactions as List)
+        .cast<TransactionModel>();
     final recent = transactions.take(5).toList();
 
     return Container(
@@ -755,8 +785,10 @@ class HomeState extends ConsumerState<HomeScreen>
             Asset.history,
             width: 34,
             height: 34,
-            colorFilter:
-                const ColorFilter.mode(Color(0xFFA7A7A8), BlendMode.srcIn),
+            colorFilter: const ColorFilter.mode(
+              Color(0xFFA7A7A8),
+              BlendMode.srcIn,
+            ),
           ),
           const SizedBox(height: 6),
           Text(
@@ -773,7 +805,10 @@ class HomeState extends ConsumerState<HomeScreen>
   }
 
   Widget _txRow(TransactionModel tx) {
-    final amountFmt = NumberFormat.simpleCurrency(name: 'NGN', decimalDigits: 0);
+    final amountFmt = NumberFormat.simpleCurrency(
+      name: 'NGN',
+      decimalDigits: 0,
+    );
 
     Color amountColour = errorColour;
     if (tx.status.toUpperCase() == 'SUCCESSFUL') {
@@ -785,16 +820,15 @@ class HomeState extends ConsumerState<HomeScreen>
     return InkWell(
       borderRadius: BorderRadius.circular(8),
       onTap: () => Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => TransactionDetail(transaction: tx),
-        ),
+        MaterialPageRoute(builder: (_) => TransactionDetail(transaction: tx)),
       ),
       child: Row(
         children: [
           SizedBox(
             width: 40,
             height: 40,
-            child: AppUtil.serviceIcons(ref)[tx.service.slug] ??
+            child:
+                AppUtil.serviceIcons(ref)[tx.service.slug] ??
                 Container(
                   decoration: BoxDecoration(
                     color: _kTileBg,
@@ -862,7 +896,9 @@ class HomeState extends ConsumerState<HomeScreen>
     final slug = tx.service.slug.toLowerCase();
     String title = tx.service.name;
 
-    if (slug == 'banktransfer' || slug == 'transfer' || slug == 'fundinginbound') {
+    if (slug == 'banktransfer' ||
+        slug == 'transfer' ||
+        slug == 'fundinginbound') {
       title = tx.accountName.isNotEmpty ? tx.accountName : title;
     } else if (['airtime', 'internetdata', 'internet-data'].contains(slug)) {
       title = tx.recipient.isNotEmpty ? tx.recipient : title;
@@ -877,7 +913,9 @@ class HomeState extends ConsumerState<HomeScreen>
 
   String _shortTime(String iso) {
     try {
-      return DateFormat('h:mma').format(DateTime.parse(iso).toLocal()).toLowerCase();
+      return DateFormat(
+        'h:mma',
+      ).format(DateTime.parse(iso).toLocal()).toLowerCase();
     } catch (_) {
       return '';
     }
@@ -903,7 +941,10 @@ class HomeState extends ConsumerState<HomeScreen>
     if (accountNumber.isEmpty) return;
     Clipboard.setData(ClipboardData(text: accountNumber));
     AppDialog.showToast(
-        context, ToastificationType.success, 'Account number copied');
+      context,
+      ToastificationType.success,
+      'Account number copied',
+    );
   }
 
   @override
@@ -926,19 +967,14 @@ class HomeState extends ConsumerState<HomeScreen>
               const SizedBox(height: 15),
               const Text(
                 'App Update',
-                style: TextStyle(
-                  fontWeight: FontWeight.w900,
-                  fontSize: 16,
-                ),
+                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
               ),
               const SizedBox(height: 25),
               const Center(
                 child: Text(
                   'Upgrade to the latest version to enjoy unlimited access',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 14,
-                  ),
+                  style: TextStyle(fontSize: 14),
                 ),
               ),
               const SizedBox(height: 28),

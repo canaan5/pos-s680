@@ -131,7 +131,7 @@ class LoaderScreenState extends ConsumerState<LoaderScreen> with WidgetsBindingO
                   children: [
                     Expanded(
                       child: Text(
-                        "Cashbridge Pay by Cashbridge MFB",
+                        "Cashbridge Business by Cashbridge MFB",
                         textAlign: TextAlign.center,
                         style: GoogleFonts.cabinSketch(
                           color: Colors.white,

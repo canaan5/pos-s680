@@ -28,7 +28,7 @@ class _OnBoardingScreenState extends ConsumerState<LandingScreen> {
 
   List<Map<String, dynamic>> slides = [
     {
-      'title': 'Managing Money is Easy with Cashbridge Pay',
+      'title': 'Managing Money is Easy with Cashbridge Business',
       'info': 'Your finance work starts here. We are here to help you track and speed up your transaction flow.',
       'icon': 'assets/images/slides/slide1.webp'
     },

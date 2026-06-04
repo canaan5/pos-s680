@@ -1,5 +1,5 @@
 class ENV {
-  static const String appName = "Cashbridge Pay";
+  static const String appName = "Cashbridge Business";
   static const bool appDebug = true;
   static const String appKey = 'base64:2pexkzxCklubprwvff4NG4l/Qk6P6T2jOe88KzwyrjM=';
 
