@@ -4,34 +4,34 @@ import 'package:flutter/material.dart';
 const Color bgColour = Color(0xFFF7F9FC);
 const Color bgColour2 = Color(0xFFE8EAED);
 
-// ~ Tekhelet
+// ~ Cashbridge Orange (brand primary)
 const MaterialColor primaryColour = MaterialColor(
-  0xFF922C28,
+  0xFFEC3F13,
   <int, Color>{
-    1: Color(0xFFF4EAE9),
-    2: Color(0xFFE9D5D4),
-    3: Color(0xFFD3ABA9),
-    4: Color(0xFFBE807E),
-    5: Color(0xFFA85653),
-    6: Color(0xFF922C28),
-    7: Color(0xFF79130F),
-    8: Color(0xFF5F0000),
-    9: Color(0xFF460000),
-    10: Color(0xFF2C0000),
-    11: Color(0xFF0F0404)
+    1: Color(0xFFFDECE7),
+    2: Color(0xFFFFDCC9),
+    3: Color(0xFFFCC8B0),
+    4: Color(0xFFF7A488),
+    5: Color(0xFFF27E61),
+    6: Color(0xFFEC3F13),
+    7: Color(0xFFD73911),
+    8: Color(0xFFA82D0D),
+    9: Color(0xFF822409),
+    10: Color(0xFF631A08),
+    11: Color(0xFF3E1005)
   },
 );
 
-// ~ Tangerine
+// ~ Cashbridge Accent Gold
 const MaterialColor secondaryColour = MaterialColor(
-  0xFFFFB703,
+  0xFFFFB300,
   <int, Color>{
     1: Color(0xFFFFF9EB),
     2: Color(0xFFFFF3D7),
     3: Color(0xFFFFE8AE),
     4: Color(0xFFFFDC86),
     5: Color(0xFFFFC535),
-    6: Color(0xFFFFB703),
+    6: Color(0xFFFFB300),
     7: Color(0xFFE59D00),
     8: Color(0xFFCC8400),
     9: Color(0xFFB26B00),
@@ -39,19 +39,20 @@ const MaterialColor secondaryColour = MaterialColor(
   },
 );
 
+// ~ Cashbridge Deep Teal (brand secondary)
 const MaterialColor tertiaryColour = MaterialColor(
-  0xFF219EBC,
+  0xFF003149,
   <int, Color>{
-    1: Color(0xFFE9F5F8),
-    2: Color(0xFFD3ECF2),
-    3: Color(0xFFA6D8E4),
-    4: Color(0xFF7AC5D7),
-    5: Color(0xFF4DB1C9),
-    6: Color(0xFF219EBC),
-    7: Color(0xFF0884A2),
-    8: Color(0xFF006B89),
-    9: Color(0xFF005270),
-    10: Color(0xFF003856),
+    1: Color(0xFFE7EAEC),
+    2: Color(0xFFC2CACF),
+    3: Color(0xFF8B9AA2),
+    4: Color(0xFF546A76),
+    5: Color(0xFF1D3A49),
+    6: Color(0xFF003149),
+    7: Color(0xFF002A3E),
+    8: Color(0xFF002233),
+    9: Color(0xFF001B28),
+    10: Color(0xFF00131D),
   },
 );
 

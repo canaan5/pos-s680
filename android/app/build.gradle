@@ -61,7 +61,11 @@ android {
 //    }
 
     defaultConfig {
-        applicationId "com.teqpace.kashpay_pos"
+        // Reuse the Cashbridge Pay mobile app's Firebase registration so the POS
+        // terminal does not need a separate Firebase app. The native Kotlin
+        // package (namespace, below) intentionally stays com.teqpace.kashpay_pos
+        // so the EMV/print/card drivers and method channels keep working.
+        applicationId "com.cashbridgepay.app"
         minSdkVersion 29
         targetSdkVersion 35
         versionCode flutterVersionCode.toInteger()

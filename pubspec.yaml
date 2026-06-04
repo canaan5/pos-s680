@@ -31,7 +31,7 @@ dependencies:
   freezed: ^2.4.1
   dio: ^5.3.2
   dartz: ^0.10.1
-  google_fonts: ^5.1.0
+  google_fonts: ^6.2.1
   flutter_riverpod: ^2.4.5
   go_router: ^14.2.7
 #  geolocator: ^10.0.1
@@ -89,22 +89,28 @@ dev_dependencies:
 #    path: ./plugins/install_plugin
 
 flutter_launcher_icons:
+  # POS terminal is Android-only (no ios/ directory in this project).
   android: "launcher_icon"
-  ios: true
+  ios: false
   image_path: "assets/images/launcher_icon.png"
-  image_path_ios: "assets/images/launcher_icon.png"
-  adaptive_icon_background: "#922C28"
+  adaptive_icon_background: "#FDECE7"
   adaptive_icon_foreground: "assets/images/launcher_icon.png"
-#  remove_alpha_ios: true
 
 
 flutter_native_splash:
-  color: "#922C28"
+  color: "#FDECE7"
+  color_dark: "#FDECE7"
   image: "assets/images/app-icon2.png"
 #  icon_background_color: "#FFFFFF"
 #  fullscreen: true
   android: true
-  ios: true
+  ios: false
+  android_12:
+    color: "#FDECE7"
+    color_dark: "#FDECE7"
+    image: "assets/images/app-icon2.png"
+    icon_background_color: "#FDECE7"
+    icon_background_color_dark: "#FDECE7"
 
 flutter:
   uses-material-design: true

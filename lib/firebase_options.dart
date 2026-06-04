@@ -50,19 +50,19 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyApwqYcI3GUtYAX2V2_wGdsDkvhr70FtyU',
-    appId: '1:1071183131687:android:be670a954a3fee73a80a02',
-    messagingSenderId: '1071183131687',
-    projectId: 'kashpay_pos-ceb79',
-    storageBucket: 'kashpay_pos-ceb79.appspot.com',
+    apiKey: 'AIzaSyASmqeHjKQu6Vwda3hyi0VatXO9gPcvItU',
+    appId: '1:166789196816:android:906a496fa81e8bf8396e95',
+    messagingSenderId: '166789196816',
+    projectId: 'cashbridge-pay-d74d6',
+    storageBucket: 'cashbridge-pay-d74d6.firebasestorage.app',
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyBOy4wkYG_FNEb3p24NzA8VOh3eNMFwFRE',
-    appId: '1:1071183131687:ios:1a30e25c747cef15a80a02',
-    messagingSenderId: '1071183131687',
-    projectId: 'kashpay_pos-ceb79',
-    storageBucket: 'kashpay_pos-ceb79.appspot.com',
-    iosBundleId: 'com.teqpace.kashpay_pos',
+    apiKey: 'AIzaSyA8V1-XNCTWRN0K2LwVwvvEg-U2Gjcjlmk',
+    appId: '1:166789196816:ios:4952782528652faa396e95',
+    messagingSenderId: '166789196816',
+    projectId: 'cashbridge-pay-d74d6',
+    storageBucket: 'cashbridge-pay-d74d6.firebasestorage.app',
+    iosBundleId: 'com.cashbridgepay.app',
   );
 }
