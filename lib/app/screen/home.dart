@@ -313,7 +313,10 @@ class HomeState extends ConsumerState<HomeScreen> with AutomaticKeepAliveClientM
             mainAxisAlignment: MainAxisAlignment.start,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Hi, ${user.firstName}!',
+              Text(
+                (user.businessName as String).isNotEmpty
+                    ? user.businessName
+                    : 'Welcome',
                 style: GoogleFonts.manrope(
                   fontSize: 17.sp,
                   color: app.theme == ThemeMode.light ? darkColor : darkColor[2],
@@ -321,7 +324,10 @@ class HomeState extends ConsumerState<HomeScreen> with AutomaticKeepAliveClientM
                   height: 1.3
                 )
               ),
-              Text('How are you today?',
+              Text(
+                (user.firstName as String).isNotEmpty
+                    ? 'Hi, ${user.firstName}! How are you today?'
+                    : 'How are you today?',
                 style: GoogleFonts.manrope(
                   fontSize: 14.sp,
                   color: darkColor[5]
