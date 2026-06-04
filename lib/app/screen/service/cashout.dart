@@ -35,6 +35,8 @@ class CashoutState extends ConsumerState<Cashout> {
   bool cardDetected = false;
   String amount = '0.00';
   String accountType = '00';
+  // Bumped on reset to remount the inline keypad so its internal amount clears.
+  int amountResetToken = 0;
   bool isTransactionInProgress = false;
   bool isEventHandlerActive = false;
   bool isProcessingCardDetection = false;
@@ -69,6 +71,7 @@ class CashoutState extends ConsumerState<Cashout> {
       accountType = '00';
       isTransactionInProgress = false;
       isProcessingCardDetection = false;
+      amountResetToken++;
     });
     _transactionTimeout?.cancel();
     _cleanupEventHandler();
@@ -465,44 +468,65 @@ class CashoutState extends ConsumerState<Cashout> {
                     children: [
                       const AppNavBar(title: 'Cashout/Withdrawal'),
 
-                      Expanded(
-                        child: ListView(
-                          padding: EdgeInsets.symmetric(vertical: 2.h),
+                      SizedBox(height: 1.h),
+
+                      // Live amount display, driven by the inline keypad below.
+                      Center(
+                        child: Column(
                           children: [
-                            _sectionLabel('Enter amount', app),
-                            const SizedBox(height: 10),
-
-                            AmountInput(onInput: (inputAmount) => setState(() => amount = inputAmount)),
-
-                            const SizedBox(height: 8),
-                            Center(
-                              child: Text(
-                                'Tap the box above to enter the amount',
-                                style: GoogleFonts.inter(fontSize: 12, color: darkColor[4]),
+                            Text(
+                              'ENTER AMOUNT',
+                              style: GoogleFonts.inter(
+                                fontSize: 11,
+                                letterSpacing: 1,
+                                fontWeight: FontWeight.w600,
+                                color: darkColor[4],
                               ),
                             ),
-
-                            SizedBox(height: 3.h),
-
-                            _sectionLabel('Account type', app),
-                            const SizedBox(height: 10),
-
-                            Row(
-                              children: [
-                                _accountChip('Default', '00', app),
-                                const SizedBox(width: 10),
-                                _accountChip('Savings', '10', app),
-                              ],
-                            ),
-                            const SizedBox(height: 10),
-                            Row(
-                              children: [
-                                _accountChip('Current', '20', app),
-                                const SizedBox(width: 10),
-                                _accountChip('Credit', '30', app),
-                              ],
+                            const SizedBox(height: 6),
+                            Text(
+                              amountLabel,
+                              style: TextStyle(
+                                fontFamily: 'ClashDisplay',
+                                fontSize: 40,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.48,
+                                color: hasAmount
+                                    ? (app.theme == ThemeMode.light ? const Color(0xFF010101) : darkColor[2])
+                                    : darkColor[4],
+                              ),
                             ),
                           ],
+                        ),
+                      ),
+
+                      SizedBox(height: 2.h),
+
+                      _sectionLabel('Account type', app),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          _accountChip('Default', '00', app),
+                          const SizedBox(width: 10),
+                          _accountChip('Savings', '10', app),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          _accountChip('Current', '20', app),
+                          const SizedBox(width: 10),
+                          _accountChip('Credit', '30', app),
+                        ],
+                      ),
+
+                      SizedBox(height: 1.h),
+
+                      // Always-visible keypad fills the remaining space.
+                      Expanded(
+                        child: AmountInput(
+                          key: ValueKey(amountResetToken),
+                          onInput: (inputAmount) => setState(() => amount = inputAmount),
                         ),
                       ),
 
