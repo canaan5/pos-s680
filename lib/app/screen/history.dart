@@ -104,11 +104,26 @@ class HistoryState extends ConsumerState<HistoryScreen> {
           child: Column(
             children: [
 
-              // AppNavBar(
-              //   title: 'Transactions',
-              //   colour: app.theme == ThemeMode.light ? darkColor : Colors.white,
-              //   showIcon: false,
-              // ),
+              // Business-style page header (ClashDisplay), shown as a tab so no
+              // back affordance.
+              Padding(
+                padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 1.h),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'Transaction History',
+                    style: TextStyle(
+                      fontFamily: 'ClashDisplay',
+                      fontSize: 22,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -0.48,
+                      color: app.theme == ThemeMode.light
+                          ? const Color(0xFF010101)
+                          : darkColor[2],
+                    ),
+                  ),
+                ),
+              ),
 
               Expanded(
                 child: Container(

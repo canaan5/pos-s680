@@ -76,8 +76,8 @@ class TransactionListState extends ConsumerState<TransactionList> {
                 if ( !widget.hideDateGroup )
                   Align(
                     alignment: Alignment.centerRight,
-                    child: Text(dateString, style: GoogleFonts.manrope(
-                        fontSize: 14.sp, color: darkColor[4], fontWeight: FontWeight.w500
+                    child: Text(dateString, style: GoogleFonts.inter(
+                        fontSize: 13.sp, color: darkColor[4], fontWeight: FontWeight.w500
                     )),
                   ),
 
@@ -180,15 +180,15 @@ class TransactionListState extends ConsumerState<TransactionList> {
 
     title = title.toCapitalCase();
 
-    return Text(title, overflow: TextOverflow.ellipsis, style: GoogleFonts.manrope(
-      fontSize: 16.sp, fontWeight: FontWeight.w600, color: ref.watch(appProvider).theme == ThemeMode.light ? darkColor : darkColor[3]
+    return Text(title, overflow: TextOverflow.ellipsis, style: GoogleFonts.inter(
+      fontSize: 14.sp, fontWeight: FontWeight.w500, color: ref.watch(appProvider).theme == ThemeMode.light ? const Color(0xFF131503) : darkColor[3]
     ));
   }
 
   Widget _subtitle(TransactionModel transaction) {
     String date = DateFormat('h:mm a - y-MM-dd').format(DateTime.parse(transaction.createdAt));
-    return Text(date, style: GoogleFonts.manrope(
-        fontSize: 13.sp, color: ref.watch(appProvider).theme == ThemeMode.light ? darkColor[5] : darkColor[5]
+    return Text(date, style: GoogleFonts.inter(
+        fontSize: 12.sp, color: darkColor[5]
     ));
   }
 
@@ -245,14 +245,14 @@ class TransactionListState extends ConsumerState<TransactionList> {
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         Text(cFormatter.format(transaction.amount), style: GoogleFonts.inter(
-          fontSize: 15.sp,  fontWeight: FontWeight.w700, color: colour
+          fontSize: 14.sp,  fontWeight: FontWeight.w600, color: colour
         )),
 
         const Gap(5),
 
 
-        Text(info, style: GoogleFonts.manrope(
-            fontSize: 13.sp, color: ref.watch(appProvider).theme == ThemeMode.light ? darkColor[8] : darkColor[5]
+        Text(info, style: GoogleFonts.inter(
+            fontSize: 11.sp, color: ref.watch(appProvider).theme == ThemeMode.light ? darkColor[6] : darkColor[5]
         )),
 
       ],

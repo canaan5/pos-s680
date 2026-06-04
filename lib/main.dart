@@ -58,7 +58,7 @@ class MyAppState extends ConsumerState<MyApp> {
     super.initState();
 
     Future.delayed(const Duration(seconds: 1), () {
-      ref.read(appProvider.notifier).setTheme(Prefs.getString(Prefs.theme) ?? 'DARK');
+      ref.read(appProvider.notifier).setTheme(Prefs.getString(Prefs.theme) ?? 'LIGHT');
     });
   }
 

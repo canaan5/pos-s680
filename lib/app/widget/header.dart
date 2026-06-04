@@ -24,17 +24,23 @@ class MyHeader extends StatelessWidget {
           shrinkWrap: true,
           children: [
 
-            SizedBox(height: 2.h),
+            SizedBox(height: 1.h),
 
-            Text(title, style: GoogleFonts.manrope(
-                color: app.isDark() ? darkColor[2] : darkColor, fontWeight: FontWeight.w700, fontSize: 23.sp, height: 1.2
+            // ClashDisplay heading to mirror the business app's AppPageHeader.
+            Text(title, style: TextStyle(
+                fontFamily: 'ClashDisplay',
+                fontWeight: FontWeight.w600,
+                fontSize: 22,
+                height: 1.3,
+                letterSpacing: -0.48,
+                color: app.isDark() ? darkColor[2] : const Color(0xFF010101),
             )),
 
-            const SizedBox(height: 5),
+            const SizedBox(height: 6),
 
             if ( subTitle.isNotEmpty )
-              Text(subTitle, style: GoogleFonts.manrope(
-                  color: app.isDark() ? darkColor[4] : darkColor[4], fontSize: 16.sp
+              Text(subTitle, style: GoogleFonts.inter(
+                  color: app.isDark() ? darkColor[4] : const Color(0xFF555555), fontSize: 13.sp, height: 1.4
               )),
           ],
         );

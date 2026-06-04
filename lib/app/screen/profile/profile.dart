@@ -263,13 +263,14 @@ class ProfileScreenState extends ConsumerState<ProfileScreen> {
     _setStatusBarColor(app.theme);
 
     final user = ref.watch(userProvider);
-    final titleStyle = GoogleFonts.manrope(
-      fontSize: 16.sp,
-      fontWeight: FontWeight.w600
+    final titleStyle = GoogleFonts.inter(
+      fontSize: 14.sp,
+      fontWeight: FontWeight.w500,
+      color: theme.isDark() ? darkColor[2] : const Color(0xFF010101),
     );
 
     return Scaffold(
-      backgroundColor: theme.isDark() ? darkColor : bgColour,
+      backgroundColor: theme.isDark() ? darkColor : const Color(0xFFF2F2F2),
       body: SafeArea(
         child: Column(
           children: [
@@ -322,8 +323,8 @@ class _ProfileAvatarSection extends ConsumerWidget {
 
     return Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(ProfileConstants.borderRadius),
-        color: primaryColour[2],
+        borderRadius: BorderRadius.circular(16),
+        color: primaryColour[1],
       ),
       padding: EdgeInsets.symmetric(vertical: 6.h),
       width: 100.w,
@@ -396,10 +397,12 @@ class _ProfileAvatarSection extends ConsumerWidget {
   Widget _buildUserInfo() {
     return Text(
       '${user.firstName} ${user.otherNames.toLowerCase()}'.toCapitalCase(),
-      style: GoogleFonts.manrope(
-        fontSize: 16.sp,
+      style: const TextStyle(
+        fontFamily: 'ClashDisplay',
+        fontSize: 18,
         fontWeight: FontWeight.w600,
-        color: darkColor,
+        letterSpacing: -0.48,
+        color: Color(0xFF010101),
       ),
     );
   }
@@ -640,10 +643,10 @@ class _ProfileMenuSection extends ConsumerWidget {
       child: Text(
         "Version: ${Prefs.getString(Prefs.version)}",
         textAlign: TextAlign.center,
-        style: GoogleFonts.manrope(
-          color: theme.isDark() ? Colors.white : darkColor,
-          fontSize: 16.sp,
-          fontWeight: FontWeight.w600,
+        style: GoogleFonts.inter(
+          color: theme.isDark() ? Colors.white : darkColor[5],
+          fontSize: 13.sp,
+          fontWeight: FontWeight.w500,
         ),
       ),
     );

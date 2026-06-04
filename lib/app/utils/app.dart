@@ -20,9 +20,11 @@ class AppUtil {
 
   static const kAnimationDuration = Duration(milliseconds: 500);
 
+  // Business-app input style: filled grey field, no resting border, primary
+  // ring on focus.
   static OutlineInputBorder inputBorderStyle = OutlineInputBorder(
       borderRadius: BorderRadius.circular(12),
-      borderSide: const BorderSide(color: bgColour2, width: .6)
+      borderSide: BorderSide.none
   );
 
   static OutlineInputBorder inputBorderStyleDark = OutlineInputBorder(
@@ -32,7 +34,7 @@ class AppUtil {
 
   static OutlineInputBorder focusBorderStyle = OutlineInputBorder(
     borderRadius: BorderRadius.circular(12),
-    borderSide: BorderSide(color: darkColor[6] as Color, width: 1)
+    borderSide: const BorderSide(color: primaryColour, width: 1)
   );
 
   static OutlineInputBorder focusBorderStyleDark = OutlineInputBorder(
@@ -78,16 +80,13 @@ class AppUtil {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
+        fillColor: const Color(0xFFF1F1F1),
+        contentPadding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
         border: inputBorderStyle,
         focusedBorder: focusBorderStyle,
         enabledBorder: inputBorderStyle,
-        disabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: darkColor[2] as Color, width: 1)
-        ),
-        hintStyle: GoogleFonts.manrope(color: darkColor[2], fontSize: 16.sp),
+        disabledBorder: inputBorderStyle,
+        hintStyle: GoogleFonts.inter(color: const Color(0xFF7C7C7D), fontSize: 14.sp),
         errorStyle: const TextStyle(color: errorColour),
         errorBorder: errorBorder
       ),

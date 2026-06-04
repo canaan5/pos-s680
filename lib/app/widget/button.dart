@@ -2,10 +2,12 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:kashpay_pos/app/utils/app-colors.dart' as C;
-import 'package:kashpay_pos/app/utils/app-colors.dart';import 'package:responsive_sizer/responsive_sizer.dart';
-import 'package:simple_shadow/simple_shadow.dart';
+import 'package:kashpay_pos/app/utils/app-colors.dart';
 
+/// Primary action button, styled to match the Cashbridge Business app:
+/// a rounded (32) orange→deep-red gradient pill with a white label. The
+/// constructor API is unchanged so existing callers keep working; `outline`
+/// renders the light secondary variant.
 class Button extends StatelessWidget {
   final GestureTapCallback onPressed;
   final String text;
@@ -18,9 +20,10 @@ class Button extends StatelessWidget {
   final double size;
   final BorderSide? side;
   final double height;
-  double? textSize = 16.sp;
+  double? textSize = 16;
 
-  Button({super.key,
+  Button({
+    super.key,
     required this.onPressed,
     required this.text,
     this.colour = primaryColour,
@@ -32,63 +35,96 @@ class Button extends StatelessWidget {
     this.size = 200,
     this.side,
     this.height = 48,
-    this.textSize
+    this.textSize,
   });
+
+  // Business primary gradient (Figma node 2745:27667).
+  static const Color _gradStart = Color(0xFFEC3F13); // primary/default
+  static const Color _gradEnd = Color(0xFF9F2022);
+  static const Color _secondaryBg = Color(0xFFF5E9E9); // light primary mix
+  static const Color _secondaryFg = Color(0xFF631A08); // primary900
 
   @override
   Widget build(BuildContext context) {
+    final width = block ? max(MediaQuery.of(context).size.width - 40, 0.0) : size;
 
-    return SimpleShadow(
-      opacity: outline || disabled ? 0 : 0.2,
-      color: darkColor,   
-      offset: const Offset(0, 2),
-      sigma: 1,
-      child: SizedBox(
-        width: block == true ? max(MediaQuery.of(context).size.width - 40, 0) : size,
+    final label = Text(
+      text,
+      style: GoogleFonts.inter(
+        fontSize: textSize ?? 16,
+        fontWeight: FontWeight.w600,
+        color: outline ? _secondaryFg : Colors.white,
+      ),
+    );
+
+    final child = icon != null
+        ? Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [icon!, const SizedBox(width: 10), label],
+          )
+        : Center(child: label);
+
+    // Secondary / outline variant — light primary background, no gradient.
+    if (outline) {
+      return SizedBox(
+        width: width,
         height: height,
-        child: TextButton(
+        child: ElevatedButton(
           onPressed: disabled ? null : onPressed,
-          style: TextButton.styleFrom(
-              backgroundColor: outline ? Colors.white : disabled ? colour == primaryColour ? primaryColour[3] : colour : colour,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-                // side: side == null ? BorderSide.none : side!
-                side: outline ? BorderSide(color: colour!.withOpacity(.2), width: 1) : BorderSide.none,
-              )
+          style: ElevatedButton.styleFrom(
+            backgroundColor: _secondaryBg,
+            foregroundColor: _secondaryFg,
+            elevation: 0,
+            shadowColor: Colors.transparent,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(32),
+            ),
+            padding: EdgeInsets.zero,
+            minimumSize: Size.zero,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
-
-          child: icon != null ?
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: <Widget>[
-
-                icon!,
-
-                const SizedBox(width: 12),
-
-                Align(
-                  alignment: Alignment.center,
-                  child: Text("$text  ",
-                      style: GoogleFonts.manrope(
-                        letterSpacing: 1,
-                        fontWeight: FontWeight.w700,
-                        color: outline ? colour : disabled ? darkColor == Colors.white ? Colors.white : darkColor : darkColor,
-                        fontSize: textSize
-                      )
-                  ),
-                ),
-              ],
-            )
-              :
-          Center(
-            child: Text(
-                text, style: GoogleFonts.manrope(
-                letterSpacing: 1,
-                fontWeight: FontWeight.w700,
-                color: outline ? colour : disabled ? darkColor == Colors.white ? C.darkColor[2] : darkColor : darkColor, fontSize: textSize
-            )),
-          ),
+          child: child,
         ),
+      );
+    }
+
+    // Primary gradient variant. Disabled blends white into the gradient so the
+    // pill reads as inactive without losing its shape.
+    List<Color> colors = const [_gradStart, _gradEnd];
+    if (disabled) {
+      colors = colors
+          .map((c) => Color.alphaBlend(Colors.white.withValues(alpha: 0.6), c))
+          .toList();
+    }
+
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(32),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: const Alignment(0, 4.72),
+          colors: colors,
+        ),
+      ),
+      child: ElevatedButton(
+        onPressed: disabled ? null : onPressed,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: Colors.transparent,
+          foregroundColor: Colors.white,
+          shadowColor: Colors.transparent,
+          disabledBackgroundColor: Colors.transparent,
+          disabledForegroundColor: Colors.white,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(32),
+          ),
+          padding: EdgeInsets.zero,
+          minimumSize: Size.zero,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+        child: child,
       ),
     );
   }

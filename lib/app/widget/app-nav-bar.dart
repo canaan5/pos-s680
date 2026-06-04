@@ -2,11 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:kashpay_pos/app/provider/app.dart';
 import 'package:kashpay_pos/app/utils/app-colors.dart';
 import 'package:kashpay_pos/app/utils/asset.dart';
-import 'package:responsive_sizer/responsive_sizer.dart';
 
 
 class AppNavBar extends StatelessWidget {
@@ -44,8 +42,9 @@ class AppNavBar extends StatelessWidget {
                     ),
 
                   Expanded(
-                    child: Text(title, textAlign: TextAlign.center, style: GoogleFonts.manrope(
-                        fontSize: 17.sp, fontWeight: FontWeight.bold, color: finalColour
+                    child: Text(title, textAlign: TextAlign.center, style: TextStyle(
+                        fontFamily: 'ClashDisplay',
+                        fontSize: 18, fontWeight: FontWeight.w600, letterSpacing: -0.48, color: finalColour
                     )),
                   ),
 
