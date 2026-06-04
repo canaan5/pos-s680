@@ -68,6 +68,40 @@ class UserFacade with HttpHandlerMixin implements IUserFacade {
   }
 
   @override
+  Future<Either<ServerFailure, Map<String, dynamic>>> resolve({required Map<String, dynamic> payload}) async {
+    Response? result;
+    try {
+      final result = await getIt<UserApiService>().resolve(payload);
+
+      if (result.isSuccessful) {
+        return right(result.body!);
+      } else {
+        final ApiResponse response = ApiResponse.fromJson(result.error as Map<String, dynamic>);
+        return left(ServerFailure.apiFailure(success: response.success, message: response.message, data: response.data, errors: response.errors));
+      }
+    } catch (e) {
+      return left(ServerFailure.serverError(message: catchExceptions(result, e)));
+    }
+  }
+
+  @override
+  Future<Either<ServerFailure, Map<String, dynamic>>> recover({required Map<String, dynamic> payload}) async {
+    Response? result;
+    try {
+      final result = await getIt<UserApiService>().recover(payload);
+
+      if (result.isSuccessful) {
+        return right(result.body!);
+      } else {
+        final ApiResponse response = ApiResponse.fromJson(result.error as Map<String, dynamic>);
+        return left(ServerFailure.apiFailure(success: response.success, message: response.message, data: response.data, errors: response.errors));
+      }
+    } catch (e) {
+      return left(ServerFailure.serverError(message: catchExceptions(result, e)));
+    }
+  }
+
+  @override
   Future<Either<ServerFailure, Map<String, dynamic>>> setPassword({required Map<String, dynamic> payload}) async {
     Response? result;
     try {

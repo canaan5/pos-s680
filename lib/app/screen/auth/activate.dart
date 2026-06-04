@@ -41,7 +41,13 @@ class ActivationState extends ConsumerState<ActivationScreen> {
 
   String serial = '';
   String code = '';
+  String password = '';
   bool checking = true; // true while resolving serial + attempting silent auth
+  // When this terminal is already active and onboarded (resolved by serial), we
+  // show a password-restore screen instead of asking for a new activation code:
+  // the operator re-enters their existing login password to re-issue the device
+  // secret — no re-activation, no re-onboarding.
+  bool restoreMode = false;
 
   @override
   void initState() {
@@ -72,6 +78,19 @@ class ActivationState extends ConsumerState<ActivationScreen> {
         final next = await _nextRoute();
         if (mounted) context.go(next);
         return;
+      }
+    }
+
+    // No usable local secret (fresh install / reinstall). Ask the backend what
+    // state this serial is in: an already-active terminal that has a login
+    // password set is restored with that password (no new code, no re-onboarding);
+    // anything else falls through to first-time activation by code.
+    if (serial.isNotEmpty) {
+      final state = await ref.read(userProvider.notifier).resolve(serial);
+      if (state != null) {
+        final needsActivation = state['needs_activation'] == true;
+        final passwordSet = state['password_set'] == true;
+        restoreMode = !needsActivation && passwordSet;
       }
     }
 
@@ -143,6 +162,40 @@ class ActivationState extends ConsumerState<ActivationScreen> {
     });
   }
 
+  // Restore an already-active terminal on this (re)install using the operator's
+  // existing login password. Re-issues the device secret without a new activation
+  // code or re-onboarding. The password entry doubles as the login, so we mark
+  // the operator session valid and route straight on (dashboard, or set-pin only
+  // if a PIN was somehow never set).
+  Future<void> submitRestore() async {
+    if (serial.isEmpty) {
+      AppDialog.showToast(context, ToastificationType.error, 'Could not read the device serial number');
+      return;
+    }
+    if (password.isEmpty) {
+      AppDialog.showToast(context, ToastificationType.error, 'Enter your login password');
+      return;
+    }
+
+    ref.read(loadingProvider.notifier).show(context, "Restoring terminal...");
+
+    final error = await ref.read(userProvider.notifier).recover(serial, password);
+    if (!mounted) return;
+    ref.read(loadingProvider.notifier).hide(context);
+
+    if (error != null) {
+      AppDialog.showToast(context, ToastificationType.error, title: 'Restore failed', error);
+      return;
+    }
+
+    // The operator just proved their password — treat it as a fresh login so the
+    // login gate is not shown again immediately.
+    Prefs.setInt(Prefs.loginAt, DateTime.now().millisecondsSinceEpoch);
+    await ref.read(userProvider.notifier).onAuthenticated(ref);
+    final next = await _nextRoute();
+    if (mounted) context.go(next);
+  }
+
   @override
   Widget build(BuildContext context) {
 
@@ -166,13 +219,18 @@ class ActivationState extends ConsumerState<ActivationScreen> {
                       child: ListView(
                         children: [
                           Gap(6.h),
-                          Text("Activate this terminal", style: GoogleFonts.manrope(
+                          Text(restoreMode ? "Restore this terminal" : "Activate this terminal", style: GoogleFonts.manrope(
                             color: Colors.white, fontSize: 18.sp, fontWeight: FontWeight.bold,
                           )),
                           const Gap(8),
-                          Text("Enter the one-time activation code issued for this device.", style: GoogleFonts.manrope(
-                            color: darkColor[3], fontSize: 13.sp,
-                          )),
+                          Text(
+                            restoreMode
+                                ? "This terminal is already set up. Enter your login password to restore it on this device."
+                                : "Enter the one-time activation code issued for this device.",
+                            style: GoogleFonts.manrope(
+                              color: darkColor[3], fontSize: 13.sp,
+                            ),
+                          ),
                           Gap(3.h),
                           Text("Serial", style: GoogleFonts.manrope(
                             color: darkColor[3], fontWeight: FontWeight.bold,
@@ -189,26 +247,39 @@ class ActivationState extends ConsumerState<ActivationScreen> {
                             )),
                           ),
                           Gap(2.h),
-                          Text("Activation code", style: GoogleFonts.manrope(
+                          Text(restoreMode ? "Login password" : "Activation code", style: GoogleFonts.manrope(
                             color: darkColor[3], fontWeight: FontWeight.bold,
                           )),
                           const Gap(5),
-                          TextFormField(
-                            textInputAction: TextInputAction.done,
-                            keyboardType: TextInputType.text,
-                            textCapitalization: TextCapitalization.characters,
-                            decoration: InputDecoration(
-                              hintText: 'e.g. K7P4QX2M',
-                              prefixIcon: Icon(Icons.vpn_key_outlined, color: darkColor[4]),
+                          if (restoreMode)
+                            TextFormField(
+                              obscureText: true,
+                              textInputAction: TextInputAction.done,
+                              keyboardType: TextInputType.text,
+                              decoration: InputDecoration(
+                                hintText: 'Your POS login password',
+                                prefixIcon: Icon(Icons.lock_outline, color: darkColor[4]),
+                              ),
+                              onChanged: (value) => password = value,
+                              onFieldSubmitted: (_) => submitRestore(),
+                            )
+                          else
+                            TextFormField(
+                              textInputAction: TextInputAction.done,
+                              keyboardType: TextInputType.text,
+                              textCapitalization: TextCapitalization.characters,
+                              decoration: InputDecoration(
+                                hintText: 'e.g. K7P4QX2M',
+                                prefixIcon: Icon(Icons.vpn_key_outlined, color: darkColor[4]),
+                              ),
+                              onChanged: (value) => code = value.trim(),
                             ),
-                            onChanged: (value) => code = value.trim(),
-                          ),
                           Gap(4.h),
                           Align(
                             alignment: Alignment.center,
                             child: Button(
-                              onPressed: () => submitActivation(),
-                              text: "Activate",
+                              onPressed: () => restoreMode ? submitRestore() : submitActivation(),
+                              text: restoreMode ? "Restore" : "Activate",
                               colour: secondaryColour,
                             ),
                           ),

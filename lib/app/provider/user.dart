@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:kashpay_pos/app/contract/core/failures.dart';
 import 'package:kashpay_pos/app/contract/i_user_facade.dart';
 import 'package:kashpay_pos/app/di/service_locator.dart';
 import 'package:kashpay_pos/app/env.dart';
@@ -139,6 +140,42 @@ class UserProvider extends StateNotifier<UserModel> {
 
     await storeSession(data!, serial);
     return true;
+  }
+
+  // Resolve a serial's onboarding state so the activation screen can choose its
+  // mode: first-time activation (code) vs restore (existing password). Returns
+  // null on a network/server error (the screen then falls back to activation).
+  Future<Map<String, dynamic>?> resolve(String serial) async {
+    final res = await getIt<IUserFacade>().resolve(
+      payload: {'serial_number': serial},
+    );
+    Map<String, dynamic>? data;
+    res.fold((_) => data = null, (env) => data = (env['data'] ?? env) as Map<String, dynamic>);
+    return data;
+  }
+
+  // Restore a lost device secret on an already-active terminal using the
+  // operator's existing login password (e.g. after a reinstall wiped secure
+  // storage). Stores the fresh session on success. Returns null on success, or
+  // the error message to show the operator.
+  Future<String?> recover(String serial, String password) async {
+    final res = await getIt<IUserFacade>().recover(
+      payload: {'serial_number': serial, 'password': password},
+    );
+
+    String? error;
+    Map<String, dynamic>? data;
+    res.fold(
+      (ServerFailure failure) => failure.map(
+        serverError: (e) => error = e.message,
+        apiFailure: (e) => error = e.message ?? 'Could not restore terminal',
+      ),
+      (env) => data = (env['data'] ?? env) as Map<String, dynamic>,
+    );
+    if (data == null) return error ?? 'Could not restore terminal';
+
+    await storeSession(data!, serial);
+    return null;
   }
 
   // Post-authentication bootstrap: pull RKI keys and open the realtime channel.

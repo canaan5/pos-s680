@@ -37,6 +37,18 @@ abstract class UserApiService extends ChopperService {
   @Post(path: '/auth/refresh')
   Future<Response<Map<String, dynamic>>> refresh(@body Map<String, dynamic> data);
 
+  // Reinstall bootstrap: ask what onboarding state this serial is in so the
+  // device shows the right screen (activation code vs password restore).
+  // body: { serial_number } → { exists, status, needs_activation, password_set, pin_set }
+  @Post(path: '/auth/resolve')
+  Future<Response<Map<String, dynamic>>> resolve(@body Map<String, dynamic> data);
+
+  // Restore a lost device secret on an already-active terminal using the
+  // operator's existing login password (after a reinstall wiped the secret).
+  // body: { serial_number, password } → device_secret (once) + tokens + terminal
+  @Post(path: '/auth/recover')
+  Future<Response<Map<String, dynamic>>> recover(@body Map<String, dynamic> data);
+
   //******************************** OPERATOR CREDENTIALS ********************************** */
 
   // Onboarding (first boot, after activation): set the operator login password.

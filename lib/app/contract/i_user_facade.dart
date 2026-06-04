@@ -20,6 +20,16 @@ abstract class IUserFacade {
   // Exchange a device refresh token for a fresh access token.
   Future<Either<ServerFailure, Map<String, dynamic>>> refresh({required Map<String, dynamic> payload});
 
+  // Reinstall bootstrap: resolve a serial's onboarding state so the device can
+  // show the activation-code screen or the password-restore screen.
+  // payload: { serial_number } → { exists, status, needs_activation, password_set, pin_set }
+  Future<Either<ServerFailure, Map<String, dynamic>>> resolve({required Map<String, dynamic> payload});
+
+  // Restore a lost device secret on an already-active terminal using the
+  // operator's existing login password. payload: { serial_number, password }
+  // → { device_secret, tokens, terminal }
+  Future<Either<ServerFailure, Map<String, dynamic>>> recover({required Map<String, dynamic> payload});
+
   // --- Operator credentials (onboarding + login gate) ---
 
   // Onboarding: set the operator login password. payload: { password }
