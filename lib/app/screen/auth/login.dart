@@ -72,7 +72,7 @@ class LoginState extends ConsumerState<LoginScreen> {
     final business = ref.watch(userProvider).businessName;
 
     return Scaffold(
-      backgroundColor: primaryColour,
+      backgroundColor: darkColor[8],
       body: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: SafeArea(
@@ -115,7 +115,7 @@ class LoginState extends ConsumerState<LoginScreen> {
                     ),
                     Gap(4.h),
                     Align(
-                      child: Button(onPressed: submit, text: 'Log in', colour: secondaryColour),
+                      child: Button(onPressed: submit, text: 'Log in', colour: primaryColour),
                     ),
                     Gap(2.h),
                   ],

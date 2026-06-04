@@ -74,7 +74,7 @@ class SetTransactionPinState extends ConsumerState<SetTransactionPinScreen> {
     AppUtil.setBarColor(colorType: app.isLight() ? 'light' : 'dark', colorCode: app.isLight() ? primaryColour : null);
 
     return Scaffold(
-      backgroundColor: primaryColour,
+      backgroundColor: darkColor[8],
       body: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: SafeArea(
@@ -104,7 +104,7 @@ class SetTransactionPinState extends ConsumerState<SetTransactionPinScreen> {
                     _pinField(hint: 'Re-enter PIN', onChanged: (v) => confirm = v),
                     Gap(4.h),
                     Align(
-                      child: Button(onPressed: submit, text: 'Continue', colour: secondaryColour),
+                      child: Button(onPressed: submit, text: 'Continue', colour: primaryColour),
                     ),
                     Gap(2.h),
                   ],
