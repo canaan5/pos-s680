@@ -29,13 +29,13 @@ class AmountInputState extends ConsumerState<AmountInput> {
       onTap: () => showKeys(),
       child: Container(
         width: 100.w,
-        padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 10),
+        padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 10),
         decoration: BoxDecoration(
-          border: Border.all(color: (app.theme == ThemeMode.light ? darkColor[2] : darkColor[6]) as Color, width: 1),
-          borderRadius: BorderRadius.circular(10)
+          color: app.theme == ThemeMode.light ? const Color(0xFFF1F1F1) : darkColor[9],
+          borderRadius: BorderRadius.circular(12)
         ),
-        child: Text("N${amount == '0.00' ? '0.00' : cFormatter.format(double.parse(amount))}",
-            style: TextStyle(fontSize: 38, color: amount == '0.00' ? app.theme == ThemeMode.light ? darkColor[4] : darkColor[6] : app.theme == ThemeMode.light ? darkColor : darkColor[3], fontWeight: FontWeight.w900),
+        child: Text("₦${amount == '0.00' ? '0.00' : cFormatter.format(double.parse(amount))}",
+            style: TextStyle(fontFamily: 'ClashDisplay', fontSize: 36, letterSpacing: -0.48, color: amount == '0.00' ? app.theme == ThemeMode.light ? darkColor[4] : darkColor[6] : app.theme == ThemeMode.light ? const Color(0xFF010101) : darkColor[3], fontWeight: FontWeight.w700),
             textAlign: TextAlign.center),
       ),
     );
@@ -108,7 +108,7 @@ class AmountInputState extends ConsumerState<AmountInput> {
                   border: Border.all(color: primaryColour[3]!, width: .4),
                   borderRadius: BorderRadius.circular(10)
               ),
-              child: Text(value, style: GoogleFonts.manrope(fontSize: 25, color: app.theme == ThemeMode.light ? darkColor : Colors.white, fontWeight: FontWeight.w900))
+              child: Text(value, style: GoogleFonts.inter(fontSize: 24, color: app.theme == ThemeMode.light ? darkColor : Colors.white, fontWeight: FontWeight.w700))
           ),
         )
     );
