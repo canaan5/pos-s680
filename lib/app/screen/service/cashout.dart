@@ -3,7 +3,6 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
@@ -111,24 +110,39 @@ class CashoutState extends ConsumerState<Cashout> {
 
   // Step 2: Request card insertion
   Future<void> requestCard() async {
+    final amountLabel = '₦${NumberFormat('#,##0.00').format(double.tryParse(amount) ?? 0)}';
+
     showDialog(
       barrierDismissible: false,
-      barrierColor: bgColour,
+      barrierColor: Colors.black54,
       context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: bgColour,
-        content: SizedBox(
-          height: 98.h ,
-          width: 100.w,
+      builder: (context) => Dialog(
+        backgroundColor: Colors.white,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
 
-              Expanded(child: Image.asset("assets/images/insert_card.webp")),
+              Text('CASHOUT', style: GoogleFonts.inter(fontSize: 12, letterSpacing: 1, color: darkColor[4], fontWeight: FontWeight.w600)),
+              const SizedBox(height: 4),
+              Text(amountLabel, style: const TextStyle(fontFamily: 'ClashDisplay', fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: -0.48, color: Color(0xFF010101))),
 
-              const Text("Please Insert Card", style: TextStyle(fontWeight: FontWeight.w500, fontSize: 18, color: darkColor)),
+              const SizedBox(height: 16),
+              Image.asset("assets/images/insert_card.webp", height: 180, fit: BoxFit.contain),
+              const SizedBox(height: 16),
 
-              Gap(3.h),
+              const Text("Insert or tap card", style: TextStyle(fontFamily: 'ClashDisplay', fontWeight: FontWeight.w600, fontSize: 18, letterSpacing: -0.48, color: Color(0xFF010101))),
+              const SizedBox(height: 6),
+              Text(
+                "Insert, swipe or tap the customer's card on the terminal to continue.",
+                textAlign: TextAlign.center,
+                style: GoogleFonts.inter(fontSize: 13, height: 1.4, color: darkColor[5]),
+              ),
+
+              const SizedBox(height: 24),
 
               Button(
                 onPressed: () async {
@@ -141,9 +155,10 @@ class CashoutState extends ConsumerState<Cashout> {
                   _resetForm();
                   context.pop();
                 },
-                text: 'CANCEL',
-                colour: Colors.red,
-                block: true,
+                text: 'Cancel',
+                outline: true,
+                block: false,
+                size: double.infinity,
               ),
             ],
           ),
@@ -367,6 +382,57 @@ class CashoutState extends ConsumerState<Cashout> {
   }
 
 
+  // ─── UI helpers (Cashbridge Business styling) ───
+  Widget _sectionLabel(String text, dynamic app) {
+    return Text(
+      text,
+      style: TextStyle(
+        fontFamily: 'ClashDisplay',
+        fontSize: 14,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.2,
+        color: app.theme == ThemeMode.light ? const Color(0xFF010101) : darkColor[2],
+      ),
+    );
+  }
+
+  Widget _accountChip(String label, String value, dynamic app) {
+    final selected = accountType == value;
+    final light = app.theme == ThemeMode.light;
+    return Expanded(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => setState(() => accountType = value),
+        child: Container(
+          height: 52,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: selected
+                ? primaryColour
+                : (light ? const Color(0xFFF1F1F1) : darkColor[9]),
+            borderRadius: BorderRadius.circular(12),
+            border: selected
+                ? null
+                : Border.all(
+                    color: (light ? const Color(0xFFE6E6E6) : darkColor[8]) as Color,
+                    width: 1,
+                  ),
+          ),
+          child: Text(
+            label,
+            style: GoogleFonts.inter(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: selected
+                  ? Colors.white
+                  : (light ? const Color(0xFF555555) : darkColor[4]),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
 
@@ -388,109 +454,67 @@ class CashoutState extends ConsumerState<Cashout> {
           child: StreamBuilder<Object>(
               stream: null,
               builder: (context, snapshot) {
-                return Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 15),
-                  child: Column(
-                    children: [
-                      // Header
+                final amountValue = double.tryParse(amount) ?? 0;
+                final hasAmount = amountValue > 0;
+                final amountLabel = '₦${NumberFormat('#,##0.00').format(amountValue)}';
 
+                return Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       const AppNavBar(title: 'Cashout/Withdrawal'),
 
-                      Gap(5.h),
-
-                      AmountInput(onInput: (inputAmount) => setState(() => amount = inputAmount)),
-
-                      Gap(5.h),
-
                       Expanded(
-                        child: Column(
+                        child: ListView(
+                          padding: EdgeInsets.symmetric(vertical: 2.h),
                           children: [
+                            _sectionLabel('Enter amount', app),
+                            const SizedBox(height: 10),
 
-                            SizedBox(height: 1.h),
+                            AmountInput(onInput: (inputAmount) => setState(() => amount = inputAmount)),
 
-
-                            // Account Types
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: GestureDetector(
-                                    onTap: () => setState(() => accountType = '00'),
-                                    child: Container(
-                                      padding: const EdgeInsets.all(20),
-                                      decoration: BoxDecoration(
-                                          border: Border.all(color: (app.theme == ThemeMode.light ? darkColor[2] : darkColor[8]) as Color, width: 1),
-                                          color: accountType == '00' ? app.theme == ThemeMode.light ? darkColor : primaryColour : app.theme == ThemeMode.light ? darkColor[1] : darkColor
-                                      ),
-                                      child: Text('DEFAULT', textAlign: TextAlign.center, style: GoogleFonts.manrope(color: accountType == '00' ? app.theme == ThemeMode.light ? Colors.white : darkColor[2] : app.theme == ThemeMode.light ? darkColor[4] : darkColor[6], fontSize: 16, fontWeight: accountType == '00' ? FontWeight.w900 : FontWeight.bold)),
-                                    ),
-                                  ),
-                                ),
-
-                                const SizedBox(width: 5),
-
-                                Expanded(
-                                  child: GestureDetector(
-                                    onTap: () => setState(() => accountType = '10'),
-                                    child: Container(
-                                      padding: const EdgeInsets.all(20),
-                                      decoration: BoxDecoration(
-                                          border: Border.all(color: (app.theme == ThemeMode.light ? darkColor[2] : darkColor[8]) as Color, width: 1),
-                                          color: accountType == '10' ? app.theme == ThemeMode.light ? darkColor : primaryColour : app.theme == ThemeMode.light ? darkColor[1] : darkColor
-                                      ),
-                                      child: Text('SAVINGS', textAlign: TextAlign.center, style: GoogleFonts.manrope(color: accountType == '10' ? app.theme == ThemeMode.light ? Colors.white : darkColor[2] : app.theme == ThemeMode.light ? darkColor[4] : darkColor[6], fontSize: 16, fontWeight: accountType == '10' ? FontWeight.w900 : FontWeight.bold)),
-                                    ),
-                                  ),
-                                )
-                              ],
+                            const SizedBox(height: 8),
+                            Center(
+                              child: Text(
+                                'Tap the box above to enter the amount',
+                                style: GoogleFonts.inter(fontSize: 12, color: darkColor[4]),
+                              ),
                             ),
 
-                            const SizedBox(height: 5),
+                            SizedBox(height: 3.h),
+
+                            _sectionLabel('Account type', app),
+                            const SizedBox(height: 10),
 
                             Row(
                               children: [
-                                Expanded(
-                                  child: GestureDetector(
-                                    onTap: () => setState(() => accountType = '20'),
-                                    child: Container(
-                                      padding: const EdgeInsets.all(20),
-                                      decoration: BoxDecoration(
-                                          border: Border.all(color: (app.theme == ThemeMode.light ? darkColor[2] : darkColor[8]) as Color, width: 1),
-                                          color: accountType == '20' ? app.theme == ThemeMode.light ? darkColor : primaryColour : app.theme == ThemeMode.light ? darkColor[1] : darkColor
-                                      ),
-                                      child: Text('CURRENT', textAlign: TextAlign.center, style: GoogleFonts.manrope(color: accountType == '20' ? app.theme == ThemeMode.light ? Colors.white : darkColor[2] : app.theme == ThemeMode.light ? darkColor[4] : darkColor[6], fontSize: 16, fontWeight: accountType == '20' ? FontWeight.w900 : FontWeight.bold)),
-                                    ),
-                                  ),
-                                ),
-
-                                const SizedBox(width: 5),
-
-                                Expanded(
-                                  child: GestureDetector(
-                                    onTap: () => setState(() => accountType = '30'),
-                                    child: Container(
-                                      padding: const EdgeInsets.all(20),
-                                      decoration: BoxDecoration(
-                                          border: Border.all(color: (app.theme == ThemeMode.light ? darkColor[2] : darkColor[8]) as Color, width: 1),
-                                          color: accountType == '30' ? app.theme == ThemeMode.light ? darkColor : primaryColour : app.theme == ThemeMode.light ? darkColor[1] : darkColor
-                                      ),
-                                      child: Text('CREDIT', textAlign: TextAlign.center, style: GoogleFonts.manrope(color: accountType == '30' ? app.theme == ThemeMode.light ? Colors.white : darkColor[2] : app.theme == ThemeMode.light ? darkColor[4] : darkColor[6], fontSize: 16, fontWeight: accountType == '30' ? FontWeight.w900 : FontWeight.bold)),
-                                    ),
-                                  ),
-                                )
+                                _accountChip('Default', '00', app),
+                                const SizedBox(width: 10),
+                                _accountChip('Savings', '10', app),
                               ],
                             ),
-
-                            const Spacer(),
-
-                            Button(
-                              onPressed: () => initiatePayment(),
-                              text: isTransactionInProgress ? 'PROCESSING...' : 'PAY',
-                              block: true,
-                              disabled: amount == '0.00' || double.parse(amount) <= 0 || isTransactionInProgress,
+                            const SizedBox(height: 10),
+                            Row(
+                              children: [
+                                _accountChip('Current', '20', app),
+                                const SizedBox(width: 10),
+                                _accountChip('Credit', '30', app),
+                              ],
                             ),
-
-                            Gap(5.h)
                           ],
+                        ),
+                      ),
+
+                      Padding(
+                        padding: EdgeInsets.only(top: 1.h, bottom: 2.h),
+                        child: Button(
+                          onPressed: () => initiatePayment(),
+                          text: isTransactionInProgress
+                              ? 'Processing…'
+                              : (hasAmount ? 'Pay $amountLabel' : 'Pay'),
+                          block: true,
+                          disabled: !hasAmount || isTransactionInProgress,
                         ),
                       ),
                     ],
