@@ -82,18 +82,19 @@ class MyState extends ConsumerState<BeneficiariesWidget> {
                     widget.onSelect(i);
                     context.pop();
                   },
-                  title: Text(beneficiary.name, style: GoogleFonts.manrope(
-                      color: app.isDark() ? bgColour : darkColor, fontWeight: FontWeight.w600, fontSize: 15.sp
+                  title: Text(beneficiary.name, style: GoogleFonts.inter(
+                      color: app.isDark() ? bgColour : const Color(0xFF010101), fontWeight: FontWeight.w600, fontSize: 14.sp
                   )),
-                  tileColor: app.isDark() ? primaryColour[9] : bgColour,
-                  subtitle: Text('${beneficiary.accountNo}: ${beneficiary.provider}', style: GoogleFonts.manrope(
-                      height: 0, color: darkColor[4], fontWeight: FontWeight.w400, fontSize: 14.sp
+                  tileColor: app.isDark() ? primaryColour[9] : Colors.white,
+                  subtitle: Text('${beneficiary.accountNo}: ${beneficiary.provider}', style: GoogleFonts.inter(
+                      color: darkColor[4], fontWeight: FontWeight.w400, fontSize: 12.sp
                   )),
-                  trailing: SvgPicture.asset(Asset.right, width: 18, color: darkColor[4]),
+                  trailing: const Icon(Icons.chevron_right, color: Color(0xFFA7A7A8)),
                   leading: CircleAvatar(
+                    backgroundColor: primaryColour,
                     child: Center(
-                      child: Text(getNameAbbrev2(beneficiary.name), style: GoogleFonts.manrope(
-                          color: Colors.white, fontSize: 17.sp, fontWeight: FontWeight.bold
+                      child: Text(getNameAbbrev2(beneficiary.name), style: GoogleFonts.inter(
+                          color: Colors.white, fontSize: 15.sp, fontWeight: FontWeight.w600
                       )),
                     ),
                   ),
@@ -132,8 +133,8 @@ class MyState extends ConsumerState<BeneficiariesWidget> {
 
                       Gap(1.h),
 
-                      Text(beneficiary.accountNo, style: GoogleFonts.manrope(
-                          color: ref.read(appProvider.notifier).isDark() ? bgColour : darkColor, fontSize: 14.sp, fontWeight: FontWeight.w600
+                      Text(beneficiary.accountNo, style: GoogleFonts.inter(
+                          color: ref.read(appProvider.notifier).isDark() ? bgColour : const Color(0xFF010101), fontSize: 13.sp, fontWeight: FontWeight.w600
                       ))
                     ],
                   ),

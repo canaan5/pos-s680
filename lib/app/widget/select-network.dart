@@ -41,12 +41,12 @@ class SelectNetworkState extends ConsumerState<SelectNetworkWidget> {
         ProviderDto provider = providers[i];
 
         return ListTile(
-          tileColor: app.isDark() ? primaryColour[11] : i % 2 == 0 ? bgColour : Colors.white,
-          title: Text(provider.name, style: GoogleFonts.manrope(
-              fontSize: 16.sp, fontWeight: FontWeight.w500, color: app.isDark() ? bgColour : darkColor
+          tileColor: app.isDark() ? primaryColour[11] : Colors.white,
+          title: Text(provider.name, style: GoogleFonts.inter(
+              fontSize: 15.sp, fontWeight: FontWeight.w500, color: app.isDark() ? bgColour : const Color(0xFF010101)
           )),
           contentPadding: EdgeInsets.symmetric(vertical: 1.h, horizontal: 16),
-          trailing: Icon(Icons.keyboard_arrow_right, color: darkColor[4]),
+          trailing: const Icon(Icons.chevron_right, color: Color(0xFFA7A7A8)),
           onTap: () {
             context.pop();
 

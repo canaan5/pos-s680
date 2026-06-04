@@ -70,12 +70,12 @@ class MyState extends ConsumerState<SelectDataPlans> {
                 itemCount: widget.plans.length,
                 itemBuilder: (ctx, i) {
                   return ListTile(
-                    tileColor: ref.read(appProvider).theme == ThemeMode.dark ? Colors.transparent : i % 2 == 0 ? primaryColour[1] : Colors.white,
-                    title: Text(widget.plans[i].name, style: GoogleFonts.manrope(
-                        fontSize: 16.sp
+                    tileColor: Colors.transparent,
+                    title: Text(widget.plans[i].name, style: GoogleFonts.inter(
+                        fontSize: 15.sp, fontWeight: FontWeight.w500, color: app.isDark() ? darkColor[3] : const Color(0xFF010101)
                     )),
                     trailing: Text(cFormatter.format(widget.plans[i].amount), style: GoogleFonts.inter(
-                      fontWeight: FontWeight.bold, fontSize: 16.sp
+                      fontWeight: FontWeight.w600, fontSize: 15.sp, color: app.isDark() ? darkColor[3] : const Color(0xFF010101)
                     )),
                     onTap: () {
                       ref.read(paymentProvider.notifier).onPackage(widget.plans[i].toJson());
@@ -110,12 +110,12 @@ class MyState extends ConsumerState<SelectDataPlans> {
                       itemBuilder: (ctx, i) {
                         PackagesDto plan = widget.plans[i];
                         return ListTile(
-                          tileColor: app.isDark() ? Colors.transparent : i % 2 == 0 ? primaryColour[1] : Colors.white,
-                          title: Text(plan.name, style: GoogleFonts.manrope(
-                              fontSize: 16.sp, fontWeight: FontWeight.w600, color: app.isDark() ? darkColor[3] : darkColor
+                          tileColor: Colors.transparent,
+                          title: Text(plan.name, style: GoogleFonts.inter(
+                              fontSize: 15.sp, fontWeight: FontWeight.w500, color: app.isDark() ? darkColor[3] : const Color(0xFF010101)
                           )),
                           trailing: Text(cFormatter.format(plan.amount), style: GoogleFonts.inter(
-                              fontWeight: FontWeight.bold, fontSize: 16.sp, color: app.isDark() ? darkColor[3] : darkColor
+                              fontWeight: FontWeight.w600, fontSize: 15.sp, color: app.isDark() ? darkColor[3] : const Color(0xFF010101)
                           )),
                           onTap: () {
                             ref.read(paymentProvider.notifier).onPackage(plan.toJson());

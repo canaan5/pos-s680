@@ -24,8 +24,8 @@ class SaveBeneficiary extends StatelessWidget {
         return ListTile(
           horizontalTitleGap: 7,
           leading: SvgPicture.asset(Asset.userTag),
-          title: Text('Save beneficiary', style: GoogleFonts.publicSans(
-              fontSize: 16.sp, color: app.isDark() ? darkColor[2] : darkColor
+          title: Text('Save beneficiary', style: GoogleFonts.inter(
+              fontSize: 14.sp, fontWeight: FontWeight.w500, color: app.isDark() ? darkColor[2] : const Color(0xFF010101)
           )),
           contentPadding: const EdgeInsets.all(0),
           trailing: AnimatedToggleSwitch<bool>.dual(
@@ -41,7 +41,7 @@ class SaveBeneficiary extends StatelessWidget {
             indicatorSize: const Size.fromWidth(20),
             onChanged: (b) => ref.read(paymentProvider.notifier).onSaveBeneficiary(b),
             styleBuilder: (b) => ToggleStyle(
-              backgroundColor: b ? app.isDark() ? secondaryColour : tertiaryColour : darkColor.withOpacity(.2),
+              backgroundColor: b ? app.isDark() ? secondaryColour : primaryColour : darkColor.withOpacity(.2),
               indicatorColor: b ? Colors.white : darkColor[5],
               borderRadius: const BorderRadius.horizontal(
                   left: Radius.circular(50), right: Radius.circular(50)

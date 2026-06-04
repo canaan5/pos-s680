@@ -45,10 +45,10 @@ class MyState extends ConsumerState<SelectPowerProvider> {
               itemBuilder: (ctx, i) {
                 return ListTile(
                   tileColor: Colors.transparent,
-                  title: Text(providers[i].name, style: GoogleFonts.manrope(
-                      fontSize: 16.sp
+                  title: Text(providers[i].name, style: GoogleFonts.inter(
+                      fontSize: 15.sp, fontWeight: FontWeight.w500, color: const Color(0xFF010101)
                   )),
-                  trailing: Icon(Icons.keyboard_arrow_right, color: darkColor[4]),
+                  trailing: const Icon(Icons.chevron_right, color: Color(0xFFA7A7A8)),
                   onTap: () {
                     ref.read(paymentProvider.notifier).onProvider(providers[i].name);
                     ref.read(paymentProvider.notifier).onCode(providers[i].code);

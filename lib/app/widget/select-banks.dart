@@ -77,11 +77,11 @@ class MyState extends ConsumerState<SelectBanksWidget> {
               BankListDto bank = banks[i];
 
               return ListTile(
-                tileColor: i % 2 == 0 ? bgColour : Colors.white,
-                title: Text(bank.name, style: GoogleFonts.manrope(
-                    fontSize: 16.sp, fontWeight: FontWeight.w500
+                tileColor: Colors.white,
+                title: Text(bank.name, style: GoogleFonts.inter(
+                    fontSize: 15.sp, fontWeight: FontWeight.w500, color: const Color(0xFF010101)
                 )),
-                trailing: Icon(Icons.keyboard_arrow_right, color: darkColor[4]),
+                trailing: const Icon(Icons.chevron_right, color: Color(0xFFA7A7A8)),
                 onTap: () {
                   ref.read(paymentProvider.notifier).onBankCode(bank.code);
                   ref.read(paymentProvider.notifier).onBankName(bank.name);
