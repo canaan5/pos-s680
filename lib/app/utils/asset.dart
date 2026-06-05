@@ -84,4 +84,14 @@ class Asset {
   static const String bills = 'assets/images/icons/bills.svg';
 
   static const String slide1 = 'assets/images/slides/slide1.webp';
+
+  // Cashbridge Business branding (splash) + onboarding illustrations.
+  static const String cashbridgeLogoIcon =
+      'assets/images/icons/cashbridge_logo_icon.svg';
+  static const String onboardingTransfers =
+      'assets/images/slides/onboarding_transfers.webp';
+  static const String onboardingCards =
+      'assets/images/slides/onboarding_cards.webp';
+  static const String onboardingBills =
+      'assets/images/slides/onboarding_bills.webp';
 }

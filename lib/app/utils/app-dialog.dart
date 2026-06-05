@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:kashpay_pos/app/utils/app.dart';
 import 'package:kashpay_pos/app/widget/app-modal.dart';
-import 'package:kashpay_pos/app/widget/button.dart';
 import 'package:kashpay_pos/app/widget/loading.dart';
 import 'package:toastification/toastification.dart';
 
@@ -11,17 +9,13 @@ class AppDialog {
   static final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
   static void showLoading(BuildContext ctx) {
-    showModalBottomSheet(
-      isDismissible: false,
-      isScrollControlled: true,
+    showDialog(
       context: ctx,
-      backgroundColor: Colors.transparent,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(24)
-        )
-      ),
-        builder: (context) => const Loading()
+      barrierDismissible: false,
+      // Match the navigator scope the previous bottom-sheet loader used so the
+      // provider's context.pop() in hide() reliably dismisses it.
+      useRootNavigator: false,
+      builder: (context) => const Loading(),
     );
   }
 

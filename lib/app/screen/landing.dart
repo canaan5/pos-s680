@@ -1,18 +1,18 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:kashpay_pos/app/provider/app.dart';
 import 'package:kashpay_pos/app/utils/app-colors.dart';
 import 'package:kashpay_pos/app/utils/app.dart';
 import 'package:kashpay_pos/app/utils/asset.dart';
 import 'package:kashpay_pos/app/widget/button.dart';
 import 'package:responsive_sizer/responsive_sizer.dart';
 
-
+/// Cashbridge Business onboarding. Ports the business app look: a top progress
+/// bar, swipeable illustration slides in rounded peach cards, ClashDisplay
+/// titles, and the gradient primary button. "Activate" hands off to the
+/// device-activation flow.
 class LandingScreen extends ConsumerStatefulWidget {
   const LandingScreen({super.key});
 
@@ -22,149 +22,147 @@ class LandingScreen extends ConsumerStatefulWidget {
 
 class _OnBoardingScreenState extends ConsumerState<LandingScreen> {
   int currentPage = 0;
-  Timer? _timer;
 
-  PageController sliderController = PageController(initialPage: 0, keepPage: false);
+  final PageController sliderController =
+      PageController(initialPage: 0, keepPage: false);
 
-  List<Map<String, dynamic>> slides = [
+  final List<Map<String, String>> slides = [
     {
-      'title': 'Managing Money is Easy with Cashbridge Business',
-      'info': 'Your finance work starts here. We are here to help you track and speed up your transaction flow.',
-      'icon': 'assets/images/slides/slide1.webp'
+      'title': 'Send & receive money instantly',
+      'info':
+          'Move money to any bank, anytime, with zero delays — right from your terminal.',
+      'image': Asset.onboardingTransfers,
     },
     {
-      'title': 'Airtime with amazing cashback',
-      'info': 'Buy Airtime for your self, friends & family with ease',
-      'icon': 'assets/images/slides/slide1.webp'
+      'title': 'Accept payments with ease',
+      'info':
+          'Collect card and transfer payments and keep every transaction in one place.',
+      'image': Asset.onboardingCards,
     },
     {
-      'title': 'Pay Bills with Ease',
-      'info': "We offer a wide range of bills payment with the best service fee out there",
-      'icon': 'assets/images/slides/slide1.webp'
+      'title': 'Pay bills in seconds',
+      'info':
+          'Airtime, data, power and more — handle all your daily payments effortlessly.',
+      'image': Asset.onboardingBills,
     },
-    {
-      'title': 'Send & Receive Money like never before',
-      'info': 'Send money to anyone and receive money from anyone in any bank',
-      'icon': 'assets/images/slides/slide1.webp'
-    }
   ];
 
   @override
-  void initState() {
-    super.initState();
-
-    _timer = Timer.periodic(const Duration(seconds: 5), (Timer timer) {
-      if (currentPage < 4) {
-        currentPage++;
-      } else {
-        currentPage = 0;
-      }
-
-      sliderController.animateToPage(
-        currentPage,
-        duration: const Duration(milliseconds: 350),
-        curve: Curves.easeIn,
-      );
-    });
-  }
-
-  @override
   void dispose() {
+    sliderController.dispose();
     super.dispose();
-    _timer?.cancel();
   }
-
 
   @override
   Widget build(BuildContext context) {
 
-    final app = ref.read(appProvider.notifier);
-
-    if ( app.isLight() ) {
-      AppUtil.setBarColor(colorType: 'white');
-    }
-    else {
-      AppUtil.setBarColor(colorType: 'dark');
-    }
+    // Status bar + hardware bottom bar match the white background.
+    AppUtil.setBarColor(colorType: 'white', colorCode: Colors.white);
 
     return Scaffold(
+      backgroundColor: Colors.white,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          child: Column(
-            children: [
-              Expanded(
-                child: PageView.builder(
-                  onPageChanged: (value) {
-                    setState(() {
-                      currentPage = value;
-                    });
-                  },
-                  controller: sliderController,
-                  itemCount: slides.length,
-                  itemBuilder: (context, index) {
+        child: Column(
+          children: [
+            Gap(2.h),
 
-                    Map<String, dynamic> item = slides[index];
+            // ── Progress bar ──
+            _buildProgressBar(),
 
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 15),
-                      child: Column(
-                        children: [
+            Gap(3.h),
 
-                          Gap(4.h),
-
-                          Image.asset(app.isLight() ? Asset.logo : Asset.logoWhite, width: 35.w),
-
-                          Gap(4.h),
-
-                          Expanded(
-                            child: Image.asset(item['icon'], width: 80.w),
+            // ── Slides ──
+            Expanded(
+              child: PageView.builder(
+                controller: sliderController,
+                itemCount: slides.length,
+                onPageChanged: (value) => setState(() => currentPage = value),
+                itemBuilder: (context, index) {
+                  final item = slides[index];
+                  return Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 5.w),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item['title']!,
+                          style: TextStyle(
+                            fontFamily: 'ClashDisplay',
+                            fontSize: 22.sp,
+                            fontWeight: FontWeight.w700,
+                            color: tertiaryColour, // deep teal, brand secondary
+                            height: 1.2,
+                            letterSpacing: -0.48,
                           ),
-
-                          Gap(4.h),
-
-                          Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 2.h),
-                            child: Text(item['title'], textAlign: TextAlign.center, style: GoogleFonts.manrope(
-                                color: app.isLight() ? darkColor : bgColour, fontSize: 22.sp, fontWeight: FontWeight.bold, height: 1.5
-                            )),
+                        ),
+                        Gap(1.h),
+                        Text(
+                          item['info']!,
+                          style: GoogleFonts.manrope(
+                            fontSize: 15.sp,
+                            color: darkColor[6],
+                            height: 1.5,
                           ),
-
-                          Gap(1.h),
-
-                          Text(item['info'], textAlign: TextAlign.center, style: GoogleFonts.manrope(
-                              color: app.isLight() ? darkColor[5] : darkColor[4], fontSize: 17.sp
-                          )),
-                        ],
-                      ),
-                    );
-                  },
-                ),
+                        ),
+                        Gap(3.h),
+                        Expanded(
+                          child: Container(
+                            width: double.infinity,
+                            decoration: BoxDecoration(
+                              color: primaryColour[1],
+                              borderRadius: BorderRadius.circular(24),
+                            ),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(24),
+                              child: Image.asset(
+                                item['image']!,
+                                fit: BoxFit.cover,
+                              ),
+                            ),
+                          ),
+                        ),
+                        Gap(3.h),
+                      ],
+                    ),
+                  );
+                },
               ),
+            ),
 
-              Gap(3.h),
-
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: List.generate(
-                  slides.length,
-                      (index) => AppUtil.slideIndicator(index: index, currentPage: currentPage),
-                ),
+            // ── Activate button ──
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 5.w),
+              child: Button(
+                onPressed: () => context.go('/activate'),
+                text: "Activate",
               ),
+            ),
 
-              Gap(5.h),
+            Gap(2.h),
+          ],
+        ),
+      ),
+    );
+  }
 
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: 7.w),
-                child: Button(
-                    onPressed: () => context.go('/activate'),
-                    text: "Activate"
-                ),
-              ),
-
-              Gap(1.h),
-            ],
+  /// Top progress bar: peach track, primary fill that grows with each slide.
+  Widget _buildProgressBar() {
+    final double progress = (currentPage + 1) / slides.length;
+    return Container(
+      width: double.infinity,
+      height: 0.6.h,
+      color: primaryColour[1],
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeInOut,
+          width: MediaQuery.of(context).size.width * progress,
+          decoration: const BoxDecoration(
+            color: primaryColour,
+            borderRadius: BorderRadius.horizontal(
+              right: Radius.circular(12),
+            ),
           ),
         ),
       ),

@@ -3,10 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:flutter_spinkit/flutter_spinkit.dart';
-import 'package:gap/gap.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:kashpay_pos/app/prefs.dart';
 import 'package:kashpay_pos/app/provider/user.dart';
 import 'package:kashpay_pos/app/utils/app-colors.dart';
@@ -16,6 +14,10 @@ import 'package:responsive_sizer/responsive_sizer.dart';
 
 import '../provider/app-update.dart';
 
+/// Cashbridge Business splash. Mirrors the business app: the Cashbridge logo
+/// mark animates (fade + scale) over the primary50 peach background, then the
+/// existing [setup] routing decides whether to show onboarding or hand off to
+/// the activation screen.
 class LoaderScreen extends ConsumerStatefulWidget {
   const LoaderScreen({super.key});
 
@@ -23,17 +25,39 @@ class LoaderScreen extends ConsumerStatefulWidget {
   LoaderScreenState createState() => LoaderScreenState();
 }
 
-class LoaderScreenState extends ConsumerState<LoaderScreen> with WidgetsBindingObserver {
+class LoaderScreenState extends ConsumerState<LoaderScreen>
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
 
   FlutterSecureStorage storage = const FlutterSecureStorage();
-  String? version;
   Timer? hourTimer;
   DateTime? lastPausedTime;
+
+  late AnimationController _animationController;
+  late Animation<double> _fadeAnimation;
+  late Animation<double> _scaleAnimation;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+
+    _animationController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 800),
+    );
+    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _animationController,
+        curve: const Interval(0.0, 0.5, curve: Curves.easeIn),
+      ),
+    );
+    _scaleAnimation = Tween<double>(begin: 0.8, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _animationController,
+        curve: const Interval(0.3, 1.0, curve: Curves.elasticOut),
+      ),
+    );
+    _animationController.forward();
 
     ref.read(appUpdateProvider.notifier);
     setup();
@@ -43,9 +67,9 @@ class LoaderScreenState extends ConsumerState<LoaderScreen> with WidgetsBindingO
   setup() async {
 
     await Future.delayed(const Duration(seconds: 3));
+    if (!mounted) return;
 
     bool firstTime = Prefs.getBool(Prefs.firstTime, def: true);
-    version = Prefs.getString(Prefs.version);
 
     if (firstTime) {
       context.go('/landing');
@@ -63,6 +87,7 @@ class LoaderScreenState extends ConsumerState<LoaderScreen> with WidgetsBindingO
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _animationController.dispose();
     hourTimer?.cancel();
     super.dispose();
   }
@@ -70,97 +95,44 @@ class LoaderScreenState extends ConsumerState<LoaderScreen> with WidgetsBindingO
   @override
   Widget build(BuildContext context) {
 
-    AppUtil.setBarColor(colorType: 'primary');
+    // Status bar + hardware bottom bar match the peach background.
+    AppUtil.setBarColor(colorType: 'white', colorCode: primaryColour[1]);
 
     return Scaffold(
-      backgroundColor: primaryColour,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 15),
-          child: SizedBox(
-            width: 100.w,
-            height: 100.h,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.start,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Gap(5.h),
-                Image.asset(Asset.icon, width: 25.w, color: yellowColour),
-                Gap(20.h),
-                Text(
-                  "Why pay more?",
-                  style: GoogleFonts.manrope(
-                    color: Colors.white,
-                    fontSize: 20.sp,
-                    fontWeight: FontWeight.w600,
-                    fontStyle: FontStyle.italic,
-                    letterSpacing: 2,
-                  ),
+      backgroundColor: primaryColour[1],
+      body: Center(
+        child: AnimatedBuilder(
+          animation: _animationController,
+          builder: (context, child) {
+            return Opacity(
+              opacity: _fadeAnimation.value,
+              child: Transform.scale(
+                scale: _scaleAnimation.value,
+                child: child,
+              ),
+            );
+          },
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              SvgPicture.asset(
+                Asset.cashbridgeLogoIcon,
+                width: 10.w,
+                fit: BoxFit.contain,
+              ),
+              SizedBox(width: 3.w),
+              Text(
+                'Cashbridge Business',
+                style: TextStyle(
+                  fontFamily: 'ClashDisplay',
+                  fontSize: 22.sp,
+                  fontWeight: FontWeight.w500,
+                  color: primaryColour[10],
+                  letterSpacing: -0.48,
                 ),
-                Gap(2.h),
-                Text(
-                  "When you can pay less for better services.",
-                  style: GoogleFonts.manrope(
-                    color: Colors.white,
-                    fontSize: 20.sp,
-                    fontWeight: FontWeight.w600,
-                    fontStyle: FontStyle.italic,
-                    letterSpacing: 2,
-                  ),
-                ),
-                Gap(2.h),
-                Container(
-                  height: 5,
-                  width: 10.w,
-                  color: darkColor[4],
-                ),
-                const Spacer(),
-                const SpinKitSpinningLines(
-                  color: yellowColour,
-                  size: 50.0,
-                ),
-                Gap(3.h),
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 10.w),
-                  child: Divider(
-                    color: darkColor[1],
-                  ),
-                ),
-                Gap(1.h),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        "Cashbridge Business by Cashbridge MFB",
-                        textAlign: TextAlign.center,
-                        style: GoogleFonts.cabinSketch(
-                          color: Colors.white,
-                          fontSize: 16.sp,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                Gap(2.h),
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 10.w),
-                  child: Divider(
-                    color: darkColor[1],
-                  ),
-                ),
-                Center(
-                  child: Text(
-                    "Version: ${version ?? 'Fetching...'}",
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.cabinSketch(
-                      color: Colors.white,
-                      fontSize: 16.sp,
-                    ),
-                  ),
-                ),
-                Gap(2.h),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
