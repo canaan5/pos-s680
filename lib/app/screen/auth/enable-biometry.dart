@@ -32,7 +32,8 @@ class EnableBiometryState extends ConsumerState<EnableBiometryScreen> {
   @override
   Widget build(BuildContext context) {
 
-    AppUtil.setBarColor(colorType: 'white');
+    // Match the status bar and hardware bottom bar to the screen background.
+    AppUtil.setBarColor(colorType: 'white', colorCode: Colors.white);
 
     return Scaffold(
       backgroundColor: Colors.white,

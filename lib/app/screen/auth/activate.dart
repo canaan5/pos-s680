@@ -8,7 +8,6 @@ import 'package:kashpay_pos/app/contract/i_user_facade.dart';
 import 'package:kashpay_pos/app/di/service_locator.dart';
 import 'package:kashpay_pos/app/env.dart';
 import 'package:kashpay_pos/app/prefs.dart';
-import 'package:kashpay_pos/app/provider/app.dart';
 import 'package:kashpay_pos/app/provider/loading.dart';
 import 'package:kashpay_pos/app/provider/user.dart';
 import 'package:kashpay_pos/app/utils/app-colors.dart';
@@ -236,11 +235,8 @@ class ActivationState extends ConsumerState<ActivationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final app = ref.read(appProvider.notifier);
-    AppUtil.setBarColor(
-      colorType: app.isLight() ? 'light' : 'dark',
-      colorCode: app.isLight() ? primaryColour : null,
-    );
+    // Match the status bar and hardware bottom bar to the screen background.
+    AppUtil.setBarColor(colorType: 'dark', colorCode: darkColor[8]);
 
     return Scaffold(
       backgroundColor: darkColor[8],
