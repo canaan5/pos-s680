@@ -294,7 +294,7 @@ public class EmvUtils {
         emvTermConfig.setTerminalCapabilities(EmvConfig.TERMINAL_CAPABILITIES);
         emvTermConfig.setTransReferCurrencyCode(ByteUtils.hexString2ByteArray(MainActivity.instance.currencyCode));
         emvTermConfig.setTransReferCurrencyExp(EmvConfig.TRANS_REFER_CURRENCY_EXP);
-        emvTermConfig.setForceOnline(false);
+        emvTermConfig.setForceOnline(true);
 //        emvTermConfig.setForceOnline(EmvConfig.FORCE_ONLINE);
         emvTermConfig.setTerminalType(EmvConfig.TERMINAL_TYPE);
         emvTermConfig.setSupportQPBOC(EmvConfig.SUPPORT_QPBOC);
