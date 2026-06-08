@@ -16,7 +16,16 @@ public class EmvConfig {
     public static final byte[] TRANS_CURRENCY_CODE = ByteUtils.hexString2ByteArray("0566");
     public static final byte TRANS_CURRENCY_EXP = 0x02;
     public static final byte[] TERMINAL_TRANS_PREDICABLE = ByteUtils.hexString2ByteArray("36000000");
-    public static final byte[] TERMINAL_CAPABILITIES = ByteUtils.hexString2ByteArray("E0F0C8");
+    // Terminal Capabilities (tag 9F33), 3 bytes: card-input | CVM | security.
+    // CVM byte forced to 0x40 = "enciphered PIN for online verification" ONLY.
+    // It used to be 0xF0 (offline plaintext PIN + online PIN + signature +
+    // offline enciphered PIN). Because offline PIN was advertised, most NGN
+    // debit cards selected offline PIN from their CVM list, so the kernel
+    // verified on-card and produced NO online PIN block — and cash-out then
+    // cancelled at EMV_Result_OnlineWait with "PIN is required". Advertising
+    // online PIN only makes the card fall through its CVM list to online PIN,
+    // which yields the ISO-9564-0 PIN block the cash-out host auth needs.
+    public static final byte[] TERMINAL_CAPABILITIES = ByteUtils.hexString2ByteArray("E040C8");
     public static final byte[] TRANS_REFER_CURRENCY_CODE = ByteUtils.hexString2ByteArray("0566");
     public static final byte TRANS_REFER_CURRENCY_EXP = 0x02;
     public static final boolean FORCE_ONLINE = true;
