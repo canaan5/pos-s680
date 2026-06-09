@@ -93,12 +93,9 @@ String expiryDate(String input) {
 }
 
 String parseDate(String createdAt) {
-  if (createdAt.endsWith('Z')) {
-    return DateFormat('h:mm a - d/M/y').format(DateTime.parse(createdAt));
-  } else if (createdAt.contains('+') || createdAt.contains('-')) {
-    return DateFormat('yyyy-MM-dd HH:mm:ss')
-        .format(DateTime.parse(createdAt).toLocal());
-  } else {
-    throw FormatException('Unexpected date format: $createdAt');
-  }
+  // DateTime.parse handles both 'Z' (UTC) and offset ISO-8601 strings.
+  // Returns '' for empty/invalid input so callers don't crash the widget tree.
+  final dt = DateTime.tryParse(createdAt);
+  if (dt == null) return '';
+  return DateFormat('h:mm a - d/M/y').format(dt.toLocal());
 }
