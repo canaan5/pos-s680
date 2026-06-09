@@ -352,12 +352,38 @@ class CashoutState extends ConsumerState<Cashout> {
 
                       ref.read(loadingProvider.notifier).hide(context);
 
-                      // /pos/cashouts envelope: { success, message,
-                      // data:{cashout_id, state, stan, rrn, auth_code, response_code} }.
+                      // /pos/cashouts envelope: { success, message, data:{ cashout_id,
+                      // state, approved, response_code, response_message, stan, rrn,
+                      // auth_code, amount_minor, fee_minor, total_minor, currency,
+                      // pan_masked, card_type, cardholder_name, business_date, created_at } }.
                       final data = (res['data'] ?? const {}) as Map<String, dynamic>;
-                      final responseCode = '${data['response_code'] ?? '00'}';
 
-                      AppDialog.showToast(context, ToastificationType.success, '${res['message'] ?? 'Cashout processed'}', seconds: 8);
+                      // The backend always echoes the issuer's DE39 response code. Never
+                      // assume approval — defaulting to '00' would tell the EMV kernel the
+                      // txn was approved even on a decline. Fall back to '05' (do not
+                      // honour) so a missing/empty code declines the card, never approves it.
+                      final rawCode = '${data['response_code'] ?? ''}';
+                      final responseCode = rawCode.isNotEmpty ? rawCode : '05';
+                      final approved = data['approved'] == true || rawCode == '00';
+                      final responseMessage =
+                          '${data['response_message'] ?? res['message'] ?? ''}';
+
+                      // Amounts come back as integer minor units (kobo) → major for display.
+                      double major(dynamic minor) => (num.tryParse('$minor') ?? 0) / 100;
+                      final amountMajor = data['amount_minor'] != null
+                          ? major(data['amount_minor'])
+                          : (int.tryParse('${content['amount']}') ?? double.tryParse('${content['amount']}')?.round() ?? 0) / 100;
+                      final feeMajor = major(data['fee_minor']);
+                      final totalMajor = data['total_minor'] != null
+                          ? major(data['total_minor'])
+                          : amountMajor + feeMajor;
+
+                      AppDialog.showToast(
+                        context,
+                        approved ? ToastificationType.success : ToastificationType.error,
+                        responseMessage.isNotEmpty ? responseMessage : '${res['message'] ?? 'Cashout processed'}',
+                        seconds: 8,
+                      );
 
                       UserProvider.methodChannel.invokeMethod('end-transaction', <String, String> {
                         'field39': responseCode,
@@ -369,13 +395,35 @@ class CashoutState extends ConsumerState<Cashout> {
                       // Build the receipt transaction from the device-API shape.
                       final transaction = TransactionModel.fromJson({
                         'service': {'id': 6, 'slug': 'cashoutwithdrawal', 'name': 'CASHOUT/WITHDRAWAL'},
-                        'amount': (int.tryParse('${content['amount']}') ?? double.tryParse('${content['amount']}')?.round() ?? 0) / 100,
+                        'amount': amountMajor,
+                        'charge': feeMajor,
+                        'total_amount': totalMajor,
                         'reference': '${data['rrn'] ?? data['cashout_id'] ?? ''}',
                         'stan': '${data['stan'] ?? ''}',
                         'status': '${data['state'] ?? ''}',
-                        'response_code': responseCode,
-                        'response_msg': '${res['message'] ?? ''}',
-                        'meta': {'auth_code': data['auth_code'], 'cashout_id': data['cashout_id']},
+                        'account_name': '${data['cardholder_name'] ?? ''}',
+                        'response_code': rawCode,
+                        'response_msg': responseMessage,
+                        'created_at': '${data['created_at'] ?? ''}',
+                        // Receipt/print meta. cashoutPrintData reads the camelCase keys
+                        // (holderName/cardType/authCode/aid/expireDate/tid/pan); the
+                        // _cashout detail widget reads meta['pan']. Backend `data` is
+                        // authoritative for masked PAN / card type / holder; EMV `content`
+                        // supplies the tags the switch doesn't echo (aid, expiry, tid).
+                        'meta': {
+                          'cashout_id': data['cashout_id'],
+                          'pan': data['pan_masked'] ?? content['pan'],
+                          'holderName': data['cardholder_name'] ?? content['cardHolderName'],
+                          'cardType': data['card_type'] ?? content['cardType'],
+                          'authCode': data['auth_code'],
+                          'auth_code': data['auth_code'],
+                          'aid': content['aid'],
+                          'expireDate': content['expireDate'],
+                          'tid': content['tid'],
+                          'card_type': data['card_type'],
+                          'business_date': data['business_date'],
+                          'currency': data['currency'],
+                        },
                       });
 
                       ref.read(userProvider.notifier).refreshDashboard();

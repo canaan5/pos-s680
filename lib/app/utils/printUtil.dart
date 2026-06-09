@@ -18,7 +18,7 @@ class PrintUtil {
       'tid': transaction.meta['tid'],
       'pan': transaction.meta['pan'],
       'name': transaction.meta['holderName'],
-      'date': DateFormat('yyyy-MM-dd hh:mm:ss').format(DateTime.parse(transaction.createdAt)),
+      'date': parseDate(transaction.createdAt),
       'card_type': transaction.meta['cardType'] ?? '',
       'aid': transaction.meta['aid'],
       'amount': cFormatter.format(transaction.amount),

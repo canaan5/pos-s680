@@ -320,13 +320,18 @@ class TransactionDetailState extends ConsumerState<TransactionDetail> {
       physics: const NeverScrollableScrollPhysics(),
       children: [
         _listItem('Status', payment.status),
+        _listItem('Response', payment.responseCode.isEmpty
+            ? payment.responseMsg
+            : '${payment.responseCode} - ${payment.responseMsg}'),
+        _listItem('Amount', cFormatter.format(payment.amount), isMoney: true),
+        _listItem('Charge', cFormatter.format(payment.charge), isMoney: true),
+        _listItem('Total', cFormatter.format(payment.totalAmount), isMoney: true),
         _listItem('RRN', payment.reference),
         _listItem('STAN', payment.stan),
+        _listItem('Auth Code', payment.meta['auth_code']?.toString() ?? ''),
         _listItem('PAN', payment.meta['pan'] ?? ''),
         _listItem('Holder', payment.accountName),
-        _listItem('Charge', cFormatter.format(payment.charge), isMoney: true),
         _listItem('Date', parseDate(payment.createdAt)),
-        // _listItem('', payment.info, border: false, isMoney: true),
         _appLogo(),
       ],
     );
