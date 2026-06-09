@@ -1,7 +1,10 @@
 package com.teqpace.kashpay_pos
 
 import android.Manifest
+import android.content.Context
 import android.content.pm.PackageManager
+import android.location.Location
+import android.location.LocationManager
 import android.media.AudioManager
 import android.media.ToneGenerator
 import androidx.annotation.NonNull
@@ -792,7 +795,36 @@ class MainActivity: FlutterFragmentActivity(), MessageCodec<JSONObject> {
         payload["tid"] = TID.uppercase()
         payload["mid"] = MID.uppercase()
 
+        // Best-effort terminal geolocation for the cashout audit trail.
+        attachLocation(payload)
+
         sendAction("MESSAGE_READY", payload.toJSONString())
+    }
+
+    // attachLocation adds latitude/longitude/locationAccuracy to the cashout payload
+    // from the device's last-known fix. It is deliberately best-effort: it reads a cached
+    // fix (no live request) so it never blocks the transaction thread, and silently does
+    // nothing when location permission is denied or no fix is available — a cashout must
+    // never fail for want of GPS. The permissions are declared in AndroidManifest.xml.
+    private fun attachLocation(payload: org.json.simple.JSONObject) {
+        try {
+            val fine = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+            val coarse = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+            if (!fine && !coarse) return
+            val lm = getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return
+            var best: Location? = null
+            for (provider in listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER)) {
+                val loc = try { lm.getLastKnownLocation(provider) } catch (se: SecurityException) { null } ?: continue
+                if (best == null || loc.accuracy < best.accuracy) best = loc
+            }
+            best?.let {
+                payload["latitude"] = it.latitude
+                payload["longitude"] = it.longitude
+                if (it.hasAccuracy()) payload["locationAccuracy"] = it.accuracy.toDouble()
+            }
+        } catch (e: Exception) {
+            println("attachLocation failed: ${e.message}")
+        }
     }
 
     private fun endTransaction(field39: String, field55: String) {

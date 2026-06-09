@@ -305,6 +305,22 @@ class CashoutState extends ConsumerState<Cashout> {
               'pin_block': content['pinBlock'],
               'expiry': content['expireDate'],
               'icc_data': iccData,
+              // Device audit set: EMV tags the kernel already decoded + device telemetry.
+              // The backend stores these for receipts/disputes; it does NOT trust them for
+              // money movement (it re-derives card type/masked PAN and builds ISO from icc_data).
+              'cardholder_name': content['cardHolderName'],
+              'aid': content['aid'],
+              'tvr': content['tvr'],
+              'tsi': content['tsi'],
+              'card_sequence': content['cardSequenceNumber'],
+              'service_code': content['serviceCode'],
+              'device': content['device'],
+              'version': content['version'],
+              'channel': content['channel'],
+              // Terminal geolocation (best-effort; null when no GPS fix / permission denied).
+              'latitude': content['latitude'],
+              'longitude': content['longitude'],
+              'location_accuracy': content['locationAccuracy'],
             };
             if (content['processor'] != null) {
               cashoutPayload['processor'] = content['processor'];
