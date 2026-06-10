@@ -217,6 +217,7 @@ class TransactionDetailState extends ConsumerState<TransactionDetail> {
 
     FontWeight weight = FontWeight.w600;
     Color valueColour = app.isDark() ? darkColor[2] as Color : darkColor;
+    String displayValue = value;
 
     if ( title.isNotEmpty && value.isEmpty ) {
       return const SizedBox.shrink();
@@ -224,6 +225,8 @@ class TransactionDetailState extends ConsumerState<TransactionDetail> {
 
     if ( title == 'Status' ) {
       weight = FontWeight.w900;
+      displayValue = value.toUpperCase();
+
       if ( value.toLowerCase() == 'successful' ) {
         valueColour = successColour;
       }
@@ -271,7 +274,7 @@ class TransactionDetailState extends ConsumerState<TransactionDetail> {
             )),
 
           Expanded(
-            child: Text(value, textAlign: title.isNotEmpty ? TextAlign.right : TextAlign.left, style: style),
+            child: Text(displayValue, textAlign: title.isNotEmpty ? TextAlign.right : TextAlign.left, style: style),
           ),
         ],
       ),
