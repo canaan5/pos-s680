@@ -235,7 +235,9 @@ class TransactionDetailState extends ConsumerState<TransactionDetail> {
         valueColour = warningColour[7] as Color;
       }
 
-      if ( value.toLowerCase() == 'failed' ) {
+      if ( value.toLowerCase() == 'failed' ||
+           value.toLowerCase() == 'declined' ||
+           value.toLowerCase() == 'reversed' ) {
         valueColour = errorColour;
       }
     }
