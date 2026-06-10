@@ -27,18 +27,22 @@ class HistoryState extends ConsumerState<HistoryScreen> {
   bool isLoading = true;
   bool hasMore = true;
   int perPage = 25;
-  int page = 0;
+  int page = 1;
   List<TransactionModel> transactions = [];
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _getHistory(isRefresh: true));
   }
 
   Future<void> _getHistory({bool isRefresh = false}) async {
 
     // ref.read(loadingProvider.notifier).show(context, 'Please wait...');
     setState(() {
+      if ( isRefresh ) {
+        page = 1;
+      }
       isLoading = true;
     });
 
