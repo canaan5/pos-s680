@@ -11,6 +11,7 @@ import 'package:kashpay_pos/app/prefs.dart';
 import 'package:kashpay_pos/app/provider/app.dart';
 import 'package:kashpay_pos/app/router.dart';
 import 'package:kashpay_pos/app/utils/app.dart';
+import 'package:kashpay_pos/app/utils/back-button.dart';
 import 'package:kashpay_pos/app/utils/logging.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:responsive_sizer/responsive_sizer.dart';
@@ -77,7 +78,15 @@ class MyAppState extends ConsumerState<MyApp> {
                 title: ENV.appName,
                 theme: AppUtil.lightTheme(context),
                 darkTheme: AppUtil.darkTheme(context),
-                routerConfig: router
+                // Expanded from routerConfig so we can supply a custom
+                // backButtonDispatcher (the two are mutually exclusive). The
+                // dispatcher intercepts the Android hardware back button so it
+                // can never silently exit the app; an exit-confirmation modal
+                // is shown once there is no in-app route left to pop.
+                routerDelegate: router.routerDelegate,
+                routeInformationParser: router.routeInformationParser,
+                routeInformationProvider: router.routeInformationProvider,
+                backButtonDispatcher: ConfirmExitBackButtonDispatcher()
             ),
           );
         }
