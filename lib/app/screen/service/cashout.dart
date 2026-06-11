@@ -214,7 +214,11 @@ class CashoutState extends ConsumerState<Cashout> {
 
   Future<Object?> _cashoutMessages(Object? message) async {
 
-    print('EventChannel: $message');
+    // Never print the raw native event: the MESSAGE_READY payload carries cleartext PAN,
+    // track2 and the PIN block (PCI-DSS). Log only the non-sensitive event envelope.
+    if (message is Map) {
+      debugPrint('EventChannel event: type=${message['type']} action=${message['action']} success=${message['success']}');
+    }
 
     // Check if event handler is still active
     if (!isEventHandlerActive) {
@@ -296,8 +300,19 @@ class CashoutState extends ConsumerState<Cashout> {
             // the cashbridgepay POST /v1/business/pos/cashouts contract. The
             // terminal + business are resolved server-side from the device
             // token; `amount` is already in minor units (kobo) natively.
+            // Idempotency key must be STABLE for one physical card transaction so a retried
+            // HTTP attempt (interceptor re-auth, network blip on the response leg) replays the
+            // SAME backend cashout instead of creating a second one (double cardholder debit).
+            // Derive it from the device serial + the EMV trace/STAN of this transaction, which
+            // are fixed once the kernel has read the card — NOT wall-clock time (which changed
+            // per attempt and defeated the backend's idempotency dedup entirely).
+            final serial = '${content['serial'] ?? ref.read(userProvider).serial}';
+            final emvTrace = '${content['stan'] ?? content['traceNo'] ?? content['atc'] ?? content['cardSequenceNumber'] ?? ''}';
+            final idemKey = emvTrace.isNotEmpty
+                ? '$serial-$emvTrace-${content['amount']}'
+                : '$serial-${content['amount']}-${content['pan']}';
             final cashoutPayload = <String, dynamic>{
-              'idempotency_key': '${content['serial'] ?? ref.read(userProvider).serial}-${DateTime.now().millisecondsSinceEpoch}',
+              'idempotency_key': idemKey,
               'amount_minor': int.tryParse('${content['amount']}') ?? double.tryParse('${content['amount']}')?.round() ?? 0,
               'fee_minor': int.tryParse('${content['fee'] ?? content['surcharge'] ?? 0}') ?? 0,
               'pan': content['pan'],
@@ -442,10 +457,18 @@ class CashoutState extends ConsumerState<Cashout> {
       // message event
     }
     else {
-
+      // Native error events (sendActionError) arrive with success:false. This branch was
+      // previously empty, so any card-read/EMV/timeout error left the loading + insert-card
+      // dialogs up and isTransactionInProgress stuck — the terminal froze until the 2-minute
+      // watchdog fired. Tear the UI down and surface the error so the agent can retry.
+      ref.read(loadingProvider.notifier).hide(context);
+      if (Navigator.canPop(context)) {
+        context.pop();
+      }
+      final errMsg = '${response['content'] ?? response['message'] ?? 'Transaction failed. Please try again.'}';
+      AppDialog.showToast(context, ToastificationType.error, errMsg, seconds: 8);
+      _resetForm();
     }
-
-    print(response);
   }
 
 

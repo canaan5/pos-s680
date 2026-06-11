@@ -1,6 +1,12 @@
+import 'package:flutter/foundation.dart';
+
 class ENV {
   static const String appName = "Cashbridge Business";
-  static const bool appDebug = true;
+  // Debug-only: gates verbose HTTP logging (full request/response bodies + cURL), which on
+  // the cashout path contains cleartext PAN, track2 and the PIN block. Tied to the build
+  // mode so RELEASE builds on the 50k-device fleet never log cardholder data (PCI-DSS). Use
+  // a debug build to get the verbose logs during development.
+  static const bool appDebug = !kReleaseMode;
   static const String appKey = 'base64:2pexkzxCklubprwvff4NG4l/Qk6P6T2jOe88KzwyrjM=';
 
   static const baseUrl = 'https://api.cashbridgepay.com';
