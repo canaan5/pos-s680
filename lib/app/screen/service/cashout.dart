@@ -415,7 +415,13 @@ class CashoutState extends ConsumerState<Cashout> {
                         'total_amount': totalMajor,
                         'reference': '${data['rrn'] ?? data['cashout_id'] ?? ''}',
                         'stan': '${data['stan'] ?? ''}',
-                        'status': '${data['state'] ?? ''}',
+                        // Agent-facing receipt outcome. The backend `state` is its internal
+                        // money-safety label — an ambiguous code like F39=96 is `timeout`
+                        // (kept for requery/reversal), but to the agent that simply means NOT
+                        // approved → do not dispense cash. Show SUCCESSFUL/DECLINED off the
+                        // `approved` flag, never the raw `timeout`/`paid_out` state. The exact
+                        // outcome stays visible via response_code (96) + response_msg below.
+                        'status': approved ? 'SUCCESSFUL' : 'DECLINED',
                         'account_name': '${data['cardholder_name'] ?? ''}',
                         'response_code': rawCode,
                         'response_msg': responseMessage,
