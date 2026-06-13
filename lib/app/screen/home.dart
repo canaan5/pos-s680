@@ -105,6 +105,10 @@ class HomeState extends ConsumerState<HomeScreen>
       // Refresh keys when dashboard is loaded (backup/refresh mechanism)
       ref.read(userProvider.notifier).keyDownload(ref, background: true);
 
+      // Pull the latest transactions into user state so the history card below
+      // renders them; the card watches userProvider and rebuilds on arrival.
+      ref.read(userProvider.notifier).loadTransactions();
+
       if (mounted) {
         setState(() {
           loading = true;

@@ -97,6 +97,17 @@ class UserProvider extends StateNotifier<UserModel> {
     );
   }
 
+  // Recent transactions for the home dashboard's history card. The home screen
+  // renders from user.transactions, so pull the latest page into state (the
+  // history screen keeps its own paginated list and is unaffected).
+  Future<void> loadTransactions() async {
+    final res = await getIt<IUserFacade>()
+        .history(queries: {'page': '1', 'perPage': '25'});
+    res.fold((_) {}, (items) {
+      state = state.copyWith(transactions: items);
+    });
+  }
+
   // Persist the device session (tokens + secret) to secure storage and save the
   // terminal identity. Called after a successful /activate or /auth. The
   // device_secret is returned ONCE (by /activate) and is the terminal's
