@@ -752,6 +752,13 @@ class MainActivity: FlutterFragmentActivity(), MessageCodec<JSONObject> {
         TSI = TLVUtils.parseTLV(EmvUtils.getTagString("9B"))?.getValue() ?: ""
         TVR = TLVUtils.parseTLV(EmvUtils.getTagString("95"))?.getValue() ?: ""
         AID = TLVUtils.parseTLV(EmvUtils.getTagString("9F06"))?.getValue() ?: ""
+        // ATC (EMV tag 9F36) — the Application Transaction Counter. It increments on EVERY
+        // transaction and is fixed once the kernel generated the cryptogram, so it is the
+        // per-dip-unique, retry-stable value the cashout idempotency key needs (cashout.dart
+        // prefers it). Without it that key fell through to cardSequenceNumber (constant per
+        // card), collapsing every same-amount dip on a card to ONE key — which the backend
+        // deduped as a replay, so the 0200 never reached the switch.
+        val atc = TLVUtils.parseTLV(EmvUtils.getTagString("9F36"))?.getValue() ?: ""
         cardholderName = EmvUtils.getCardholderName()
 
         // NOTE: never log PAN / Track2 / PIN block — cardholder data must not reach
@@ -777,6 +784,7 @@ class MainActivity: FlutterFragmentActivity(), MessageCodec<JSONObject> {
         payload["amount"] = amountMinor
         payload["expireDate"] = EXP
         payload["cardSequenceNumber"] = PanSeqNo
+        payload["atc"] = atc
         val serviceCode = EmvUtils.extractServiceCode(Track2, PAN, EXP)
         payload["serviceCode"] = serviceCode
 
