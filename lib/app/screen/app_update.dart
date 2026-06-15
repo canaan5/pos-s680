@@ -76,40 +76,72 @@ class _AppUpdateScreenState extends State<AppUpdateScreen> {
         backgroundColor: bgColour,
         body: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 28),
+            padding: const EdgeInsets.fromLTRB(28, 16, 28, 20),
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                const Icon(Icons.system_update, size: 64, color: primaryColour),
-                const Gap(24),
-                Text(
-                  'Update required',
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.inter(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    color: darkColor,
+                // The release notes can be arbitrarily long, so the header and
+                // notes scroll in this region while the action button below stays
+                // pinned and reachable — this is a non-dismissible gate.
+                Expanded(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        const Gap(36),
+                        const Icon(Icons.system_update,
+                            size: 64, color: primaryColour),
+                        const Gap(24),
+                        Text(
+                          'Update required',
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.inter(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                            color: darkColor,
+                          ),
+                        ),
+                        const Gap(10),
+                        Text(
+                          info == null
+                              ? 'Checking for the latest version…'
+                              : 'A required update (version ${info.latestVersionName}) '
+                                  'must be installed before you can continue.',
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.inter(
+                              fontSize: 13.5, color: Colors.black54),
+                        ),
+                        if (info != null && info.releaseNotes.isNotEmpty) ...[
+                          const Gap(16),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            // Cap the notes height and scroll within so a long
+                            // changelog can never push the button off-screen.
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxHeight: 240),
+                              child: SingleChildScrollView(
+                                child: Text(
+                                  info.releaseNotes,
+                                  style: GoogleFonts.inter(
+                                    fontSize: 12.5,
+                                    color: Colors.black87,
+                                    height: 1.45,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                        const Gap(24),
+                      ],
+                    ),
                   ),
                 ),
-                const Gap(10),
-                Text(
-                  info == null
-                      ? 'Checking for the latest version…'
-                      : 'A required update (version ${info.latestVersionName}) '
-                          'must be installed before you can continue.',
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.inter(fontSize: 13.5, color: Colors.black54),
-                ),
-                if (info != null && info.releaseNotes.isNotEmpty) ...[
-                  const Gap(14),
-                  Text(
-                    info.releaseNotes,
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.inter(fontSize: 12.5, color: Colors.black87),
-                  ),
-                ],
-                const Gap(32),
+                const Gap(8),
                 if (_downloading) ...[
                   LinearProgressIndicator(
                     value: _progress == 0 ? null : _progress,

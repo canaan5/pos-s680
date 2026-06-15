@@ -55,7 +55,6 @@ class _UpdateSheetState extends State<UpdateSheet> {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Column(
-        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
@@ -67,19 +66,34 @@ class _UpdateSheetState extends State<UpdateSheet> {
             ),
           ),
           const Gap(6),
-          Text(
-            'You are on build ${info.currentVersionCode}. Update to build '
-            '${info.latestVersionCode} for the latest improvements.',
-            style: GoogleFonts.inter(fontSize: 13, color: Colors.black54),
-          ),
-          if (info.releaseNotes.isNotEmpty) ...[
-            const Gap(12),
-            Text(
-              info.releaseNotes,
-              style: GoogleFonts.inter(fontSize: 12.5, color: Colors.black87),
+          // Build-info + release notes scroll in the available space so a long
+          // changelog never overflows the sheet or hides the buttons below.
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'You are on build ${info.currentVersionCode}. Update to build '
+                    '${info.latestVersionCode} for the latest improvements.',
+                    style: GoogleFonts.inter(fontSize: 13, color: Colors.black54),
+                  ),
+                  if (info.releaseNotes.isNotEmpty) ...[
+                    const Gap(12),
+                    Text(
+                      info.releaseNotes,
+                      style: GoogleFonts.inter(
+                        fontSize: 12.5,
+                        color: Colors.black87,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             ),
-          ],
-          const Gap(20),
+          ),
+          const Gap(16),
           if (_downloading) ...[
             LinearProgressIndicator(value: _progress == 0 ? null : _progress),
             const Gap(8),
