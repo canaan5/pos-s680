@@ -65,8 +65,13 @@ abstract class IUserFacade {
   // Remote Key Injection. processor optional (routing resolves when empty).
   Future<Either<ServerFailure, Map<String, dynamic>>> keyDownload({String processor});
 
-  // OTA check for the given current version.
-  Future<Either<ServerFailure, Map<String, dynamic>>> appUpdate({required String version});
+  // OTA check: reports whether a newer published build exists for this device
+  // family (compared by versionCode / build number).
+  Future<Either<ServerFailure, Map<String, dynamic>>> appUpdate({
+    required String version,
+    required int versionCode,
+    required String appKey,
+  });
 
   // Centrifugo connection token + channels + url.
   Future<Either<ServerFailure, Map<String, dynamic>>> webToken();

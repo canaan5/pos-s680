@@ -12,8 +12,6 @@ import 'package:kashpay_pos/app/utils/app.dart';
 import 'package:kashpay_pos/app/utils/asset.dart';
 import 'package:responsive_sizer/responsive_sizer.dart';
 
-import '../provider/app-update.dart';
-
 /// Cashbridge Business splash. Mirrors the business app: the Cashbridge logo
 /// mark animates (fade + scale) over the primary50 peach background, then the
 /// existing [setup] routing decides whether to show onboarding or hand off to
@@ -59,7 +57,6 @@ class LoaderScreenState extends ConsumerState<LoaderScreen>
     );
     _animationController.forward();
 
-    ref.read(appUpdateProvider.notifier);
     setup();
   }
 

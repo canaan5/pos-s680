@@ -20,8 +20,9 @@ class Prefs {
   static const String loginAt = "login_at";
   static const String deviceId = "deviceId";
   static const String version = "version";
-  static const String updateCount = "update_count";
-  static const String mySet = "my_set";
+  // Installed build number (pubspec '+N'). Stamped on every request as
+  // X-App-Version-Code so the backend can hard-block (426) below-floor builds.
+  static const String versionCode = "version_code";
 
   static SharedPreferences? _prefs;
   static Map<String, dynamic> memoryPrefs = <String, dynamic>{};

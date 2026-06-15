@@ -12,8 +12,6 @@ import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:kashpay_pos/app/contract/i_user_facade.dart';
-import 'package:kashpay_pos/app/di/service_locator.dart';
 import 'package:kashpay_pos/app/env.dart';
 import 'package:kashpay_pos/app/provider/app.dart';
 import 'package:kashpay_pos/app/provider/loading.dart';
@@ -24,8 +22,7 @@ import 'package:kashpay_pos/app/utils/app-dialog.dart';
 import 'package:kashpay_pos/app/utils/app.dart';
 import 'package:kashpay_pos/app/utils/asset.dart';
 import 'package:kashpay_pos/app/widget/app-nav-bar.dart';
-import 'package:kashpay_pos/app/widget/app-update.dart';
-import 'package:package_info_plus/package_info_plus.dart';
+import 'package:kashpay_pos/app/service/update_service.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:change_case/change_case.dart';
 import 'package:responsive_sizer/responsive_sizer.dart';
@@ -160,60 +157,23 @@ class ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 
 
-  /// Checks for app updates with improved error handling
+  /// Manually checks for an OTA update. Surfaces a loading spinner while the
+  /// backend is queried; mandatory updates open the blocking gate, optional
+  /// ones a bottom sheet, and "already latest" shows a toast.
   Future<void> _checkAppUpdate() async {
     if (!mounted) return;
 
     try {
       ref.read(loadingProvider.notifier).show(context, 'Checking for update...');
-
-      final packageInfo = await PackageInfo.fromPlatform();
-      final response = await getIt<IUserFacade>().appUpdate(version: packageInfo.version);
-
-      if (!mounted) return;
-
-      response.fold(
-        (failure) {
-          ref.read(loadingProvider.notifier).hide(context);
-          failure.map(
-            serverError: (e) => AppDialog.showToast(
-              context,
-              ToastificationType.error,
-              e.message
-            ),
-            apiFailure: (e) => AppDialog.showToast(
-              context,
-              ToastificationType.error,
-              e.message ?? 'Update check failed'
-            ),
-          );
-        },
-        (data) {
-          ref.read(loadingProvider.notifier).hide(context);
-
-          if (data['success'] == true) {
-            AppDialog.showToast(
-              context,
-              ToastificationType.success,
-              data['message']
-            );
-
-            AppDialog.openBottomSheet(
-              context,
-              "App Update",
-              AppUpdate(data: data['data'], version: packageInfo.version),
-              height: 40,
-            );
-          }
-        },
-      );
+      await UpdateService.checkAndPrompt(context, manual: true);
+      if (mounted) ref.read(loadingProvider.notifier).hide(context);
     } catch (e) {
       if (mounted) {
         ref.read(loadingProvider.notifier).hide(context);
         AppDialog.showToast(
           context,
           ToastificationType.error,
-          'Failed to check for updates: ${e.toString()}'
+          'Failed to check for updates: ${e.toString()}',
         );
       }
     }

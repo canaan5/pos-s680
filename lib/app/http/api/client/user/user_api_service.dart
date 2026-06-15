@@ -103,9 +103,15 @@ abstract class UserApiService extends ChopperService {
 
   //******************************** OTA / REALTIME ********************************** */
 
-  // Whether a firmware/app update is available for the given current version.
+  // Whether a newer published build is available for this device family.
+  // version_code (build number) is the authoritative comparator; app_key
+  // selects the device family's release set.
   @Get(path: '/app-update')
-  Future<Response<Map<String, dynamic>>> appUpdate(@Query('version') String version);
+  Future<Response<Map<String, dynamic>>> appUpdate(
+    @Query('version') String version,
+    @Query('version_code') int versionCode,
+    @Query('app_key') String appKey,
+  );
 
   // Centrifugo connection token + the terminal's print_/inflow_ channels + url.
   @Get(path: '/ws-token')

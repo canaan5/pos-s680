@@ -23,8 +23,10 @@ import 'package:kashpay_pos/app/screen/service/data.dart';
 import 'package:kashpay_pos/app/screen/service/electricity.dart';
 import 'package:kashpay_pos/app/screen/service/transfer.dart';
 import 'package:kashpay_pos/app/screen/transaction-detail.dart';
+import 'package:kashpay_pos/app/screen/app_update.dart';
 import 'package:kashpay_pos/app/utils/app.dart';
 import 'package:kashpay_pos/app/model/transaction.dart';
+import 'package:kashpay_pos/app/model/update_info.dart';
 
 final GoRouter router = GoRouter(routes: [
   GoRoute(path: "/", builder: (context, state) => const AppNavScreen()),
@@ -41,6 +43,15 @@ final GoRouter router = GoRouter(routes: [
 
   GoRoute(path: '/notification', builder: (context, state) => const NotificationScreen()),
   GoRoute(path: '/history', builder: (context, state) => const HistoryScreen()),
+
+  // Mandatory OTA update gate. Reached when a build is force-updated (backend
+  // mandatory flag or a 426 from the version floor). `extra` carries the
+  // resolved UpdateInfo when available; otherwise the screen resolves it.
+  GoRoute(
+    path: '/app-update',
+    builder: (context, state) =>
+        AppUpdateScreen(info: state.extra as UpdateInfo?),
+  ),
 
   // Transaction Pin (local app gating)
   GoRoute(path: '/pin', builder: (context, state) => const PinScreen()),

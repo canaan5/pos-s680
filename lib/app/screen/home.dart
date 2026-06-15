@@ -8,7 +8,6 @@ import 'package:intl/intl.dart';
 import 'package:kashpay_pos/app/contract/i_user_facade.dart';
 import 'package:kashpay_pos/app/di/service_locator.dart';
 import 'package:kashpay_pos/app/model/transaction.dart';
-import 'package:kashpay_pos/app/prefs.dart';
 import 'package:kashpay_pos/app/provider/payment.dart';
 import 'package:kashpay_pos/app/provider/user.dart';
 import 'package:kashpay_pos/app/screen/transaction-detail.dart';
@@ -17,14 +16,10 @@ import 'package:kashpay_pos/app/utils/app-dialog.dart';
 import 'package:kashpay_pos/app/utils/app.dart';
 import 'package:kashpay_pos/app/utils/asset.dart';
 import 'package:kashpay_pos/app/widget/services.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:toastification/toastification.dart';
 
-import '../env.dart';
-import '../provider/loading.dart';
-import '../widget/app-update.dart';
-import '../widget/custom-alert.dart';
+import '../service/update_service.dart';
 
 // ─── Home palette (mirrors the business app's dashboard) ───
 const Color _kGradientTop = Color(0xFF82230A); // primary800
@@ -50,7 +45,6 @@ class HomeState extends ConsumerState<HomeScreen>
 
   bool loading = false;
   bool _balanceHidden = false;
-  int? updateCount;
 
   @override
   bool get wantKeepAlive => true;
@@ -59,31 +53,14 @@ class HomeState extends ConsumerState<HomeScreen>
   void initState() {
     super.initState();
 
-    _initializeState();
-
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _showDialog();
+      // Proactively check for an OTA update once the dashboard is visible.
+      // Mandatory updates open the blocking gate; optional ones a bottom sheet.
+      // (Below-floor builds are also hard-blocked server-side via 426.)
+      UpdateService.checkAndPrompt(context);
     });
 
     _setup();
-  }
-
-  void _initializeState() {
-    updateCount = Prefs.getInt(Prefs.updateCount);
-  }
-
-  void _showDialog() async {
-    Set<int> mySet = await Prefs.loadSet(Prefs.mySet);
-
-    if (updateCount != null) {
-      if (updateCount! == ENV.autoUpdateCount) {
-        appDownload(forceUpdate: true);
-      } else if (!mySet.contains(updateCount)) {
-        mySet.add(updateCount!);
-        Prefs.saveSet(Prefs.mySet, mySet);
-        _dialog(updateCount!);
-      }
-    }
   }
 
   Future<void> _setup() async {
@@ -181,66 +158,6 @@ class HomeState extends ConsumerState<HomeScreen>
           'An unexpected error occurred',
         );
       }
-    }
-  }
-
-  Future<void> appDownload({bool forceUpdate = false}) async {
-    if (!mounted) return;
-
-    try {
-      if (!forceUpdate && mounted) {
-        ref
-            .read(loadingProvider.notifier)
-            .show(context, 'Checking for update...');
-      }
-
-      final packageInfo = await PackageInfo.fromPlatform();
-      final version = packageInfo.version;
-
-      final response = await getIt<IUserFacade>().appUpdate(version: version);
-
-      if (!mounted) return;
-
-      response.fold(
-        (failure) {
-          if (!forceUpdate && mounted) {
-            ref.read(loadingProvider.notifier).hide(context);
-          }
-          // Silently handle failures for app updates
-        },
-        (data) async {
-          if (!forceUpdate && mounted) {
-            ref.read(loadingProvider.notifier).hide(context);
-          }
-
-          if (mounted) {
-            AppDialog.showToast(
-              context,
-              ToastificationType.success,
-              data['message'],
-            );
-
-            if (data['success'] == true) {
-              AppDialog.openBottomSheet(
-                context,
-                "App Update",
-                height: 40,
-                canUpdateApp: true,
-                AppUpdate(
-                  data: data['data'],
-                  version: version,
-                  forceUpdate: true,
-                ),
-              );
-            }
-          }
-        },
-      );
-    } catch (e) {
-      if (!forceUpdate && mounted) {
-        ref.read(loadingProvider.notifier).hide(context);
-      }
-      // Silently handle exceptions for app updates
     }
   }
 
@@ -956,80 +873,4 @@ class HomeState extends ConsumerState<HomeScreen>
     super.dispose();
   }
 
-  void _dialog(int count) {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => CustomAlert(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              const SizedBox(height: 15),
-              const Text(
-                'App Update',
-                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
-              ),
-              const SizedBox(height: 25),
-              const Center(
-                child: Text(
-                  'Upgrade to the latest version to enjoy unlimited access',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 14),
-                ),
-              ),
-              const SizedBox(height: 28),
-              Row(
-                children: [
-                  if (count < 5) ...[
-                    Expanded(
-                      child: TextButton(
-                        onPressed: () => context.pop(),
-                        style: TextButton.styleFrom(
-                          backgroundColor: secondaryColour,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(15),
-                          ),
-                        ),
-                        child: Text(
-                          'Remind Later',
-                          style: GoogleFonts.inter(
-                            color: Colors.white,
-                            fontSize: 15,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                  ],
-                  Expanded(
-                    child: TextButton(
-                      onPressed: () => {context.pop(), appDownload()},
-                      style: TextButton.styleFrom(
-                        backgroundColor: primaryColour,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(15),
-                        ),
-                      ),
-                      child: Text(
-                        'Upgrade',
-                        style: GoogleFonts.inter(
-                          color: Colors.white,
-                          fontSize: 15,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }

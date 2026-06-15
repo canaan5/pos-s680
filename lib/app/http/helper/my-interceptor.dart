@@ -4,6 +4,7 @@ import 'package:chopper/chopper.dart';
 import 'package:dio/dio.dart' as Dio;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:kashpay_pos/app/di/service_locator.dart';
+import 'package:kashpay_pos/app/env.dart';
 import 'package:kashpay_pos/app/http/api/client/user/user_api_service.dart';
 import 'package:kashpay_pos/app/prefs.dart';
 import 'package:kashpay_pos/app/router.dart';
@@ -43,6 +44,12 @@ class MyInterceptor implements Interceptor {
     request = applyHeaders(request, {
       Dio.Headers.contentTypeHeader: Dio.Headers.jsonContentType,
       Dio.Headers.acceptHeader: Dio.Headers.jsonContentType,
+      // Version headers drive the backend's hard 426 version gate: the device
+      // family (X-App-Key) and its build number (X-App-Version-Code). Read
+      // synchronously from prefs (stamped at startup by UpdateService.init).
+      'X-App-Key': ENV.posAppKey,
+      'X-App-Version': Prefs.getString(Prefs.version) ?? '',
+      'X-App-Version-Code': Prefs.getString(Prefs.versionCode) ?? '',
     });
 
     final token = await _read(Prefs.accessToken);
@@ -55,6 +62,14 @@ class MyInterceptor implements Interceptor {
     // Don't try to re-auth on the auth endpoints themselves (avoids recursion).
     final path = request.url.toString();
     final isAuthRoute = path.contains('/auth') || path.contains('/activate');
+
+    // 426 Upgrade Required: the build is below the published version floor.
+    // Route to the blocking update gate, which resolves + installs the new
+    // build. /app-update itself is un-gated, so it never returns 426.
+    if (response.statusCode == 426) {
+      router.go('/app-update');
+      return response;
+    }
 
     if (response.statusCode == 401 && !isAuthRoute) {
       final fresh = await _silentReauth();

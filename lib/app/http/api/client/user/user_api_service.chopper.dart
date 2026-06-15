@@ -226,10 +226,18 @@ final class _$UserApiService extends UserApiService {
   }
 
   @override
-  Future<Response<Map<String, dynamic>>> appUpdate(String version) {
+  Future<Response<Map<String, dynamic>>> appUpdate(
+    String version,
+    int versionCode,
+    String appKey,
+  ) {
     final Uri $url =
         Uri.parse('https://api.cashbridgepay.com/v1/business/pos/app-update');
-    final Map<String, dynamic> $params = <String, dynamic>{'version': version};
+    final Map<String, dynamic> $params = <String, dynamic>{
+      'version': version,
+      'version_code': versionCode,
+      'app_key': appKey,
+    };
     final Request $request = Request(
       'GET',
       $url,

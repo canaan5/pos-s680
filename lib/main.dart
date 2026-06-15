@@ -10,10 +10,10 @@ import 'package:kashpay_pos/app/env.dart';
 import 'package:kashpay_pos/app/prefs.dart';
 import 'package:kashpay_pos/app/provider/app.dart';
 import 'package:kashpay_pos/app/router.dart';
+import 'package:kashpay_pos/app/service/update_service.dart';
 import 'package:kashpay_pos/app/utils/app.dart';
 import 'package:kashpay_pos/app/utils/back-button.dart';
 import 'package:kashpay_pos/app/utils/logging.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 import 'package:responsive_sizer/responsive_sizer.dart';
 
 
@@ -50,10 +50,12 @@ class MyAppState extends ConsumerState<MyApp> {
 
     Future.delayed(const Duration(milliseconds: 10), () async {
       String? deviceId = await AppUtil.deviceId();
-      PackageInfo packageInfo = await PackageInfo.fromPlatform();
-
       Prefs.setString(Prefs.deviceId, deviceId!);
-      Prefs.setString(Prefs.version, packageInfo.version);
+
+      // Reads + persists the installed version + build number so the HTTP
+      // interceptor can stamp the X-App-Version-Code header (drives the
+      // server-side 426 version gate) without an async call per request.
+      await UpdateService.init();
     });
 
     super.initState();

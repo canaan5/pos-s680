@@ -306,10 +306,14 @@ class UserFacade with HttpHandlerMixin implements IUserFacade {
   }
 
   @override
-  Future<Either<ServerFailure, Map<String, dynamic>>> appUpdate({required String version}) async {
+  Future<Either<ServerFailure, Map<String, dynamic>>> appUpdate({
+    required String version,
+    required int versionCode,
+    required String appKey,
+  }) async {
     Response? result;
     try {
-      final result = await getIt<UserApiService>().appUpdate(version);
+      final result = await getIt<UserApiService>().appUpdate(version, versionCode, appKey);
 
       if (result.isSuccessful) {
         return right(result.body!);

@@ -20,7 +20,11 @@ class ENV {
   static const device = "TRENDIT S680";
   static const channel = "POS";
 
-  static const autoUpdateCount = 5;
+  // Stable identifier for this POS app/device family. Sent on every request as
+  // X-App-Key and on /app-update so the backend serves the right release set.
+  // Other POS device apps set their own (e.g. 'pax-a920') — this is the only
+  // device-specific value the OTA-update flow needs.
+  static const posAppKey = "trendit-s680";
 
   // How long an operator's password login stays valid before the login gate is
   // shown again. The device itself stays authenticated to the backend
