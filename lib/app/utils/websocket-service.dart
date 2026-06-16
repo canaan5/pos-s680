@@ -105,34 +105,32 @@ class WebSocketService {
         }
 
       } else if (channel.startsWith("print_")) {
+        // Receipt (re)print pushed by the backend (owner reprint, or an admin
+        // print). The payload is a TransactionModel plus an optional `agent`
+        // object for the receipt header; route by the service slug.
+        final agent = (data['agent'] is Map) ? data['agent'] as Map : const {};
+        final firstName = (agent['first_name'] ?? '').toString();
+        final lastName = (agent['last_name'] ?? '').toString();
+        final otherNames = (agent['other_names'] ?? '').toString();
+        final agentName =
+            [firstName, lastName, otherNames].where((p) => p.isNotEmpty).join(' ');
+        final agentAddress = (agent['address'] ?? '').toString();
 
-        String firstName = data['agent']['first_name'] ?? '';
-        String lastName = data['agent']['last_name'] ?? '';
-        String otherNames = data['agent']['other_names'] ?? '';
-        String agentName = '$firstName $lastName $otherNames';
-        String agentAddress = data['agent']['address'] ?? '';
-        TransactionModel transaction = TransactionModel.fromJson(data);
-
+        final transaction = TransactionModel.fromJson(data);
         log(transaction.toString());
 
-        if ( channel.endsWith('00052000306')){
-          if ( transaction.service.slug == 'cashoutwithdrawal' ){
-            await UserProvider.methodChannel.invokeMethod('print-cashout',
-                PrintUtil.cashoutPrintData(_user!, transaction, address: agentAddress, agent: agentName, adminPrint: true));
-          } else{
-
-            String tid = 'N/A';
-            if ( data['meta'] != null ){
-              if (data['meta']['tid'] != null ){
-                tid = data['meta']['tid'];
-              }
-            }
-
-            await UserProvider.methodChannel.invokeMethod('print-transaction',
-                PrintUtil.transactionPrintData(_user!, transaction, tid, address: agentAddress, agent: agentName, adminPrint: true));
+        if (transaction.service.slug == 'cashoutwithdrawal') {
+          await UserProvider.methodChannel.invokeMethod('print-cashout',
+              PrintUtil.cashoutPrintData(_user!, transaction, address: agentAddress, agent: agentName, adminPrint: true));
+        } else {
+          String tid = 'N/A';
+          final meta = data['meta'];
+          if (meta is Map && meta['tid'] != null) {
+            tid = meta['tid'].toString();
           }
+          await UserProvider.methodChannel.invokeMethod('print-transaction',
+              PrintUtil.transactionPrintData(_user!, transaction, tid, address: agentAddress, agent: agentName, adminPrint: true));
         }
-        print("Unknown channel format: $channel");
       } else if (channel.startsWith("control_")) {
         // Owner remote-management command. The server-side state change is the
         // source of truth (status/feature gates run on every request); this
