@@ -17,6 +17,12 @@ class WebSocketService {
 
   void Function(TransactionModel transaction)? onInflowTransaction;
 
+  /// Owner remote-management commands delivered on the control_{serial} channel
+  /// (block, unblock, logout, feature_update, pin_reset, password_reset,
+  /// config_refresh). The data map carries the raw payload (e.g. the command's
+  /// disabled_features list). Wired in UserProvider.webToken.
+  void Function(String command, Map<String, dynamic> data)? onControlCommand;
+
   late Client _client;
   final Map<String, Subscription> _subscriptions = {};
 
@@ -127,6 +133,15 @@ class WebSocketService {
           }
         }
         print("Unknown channel format: $channel");
+      } else if (channel.startsWith("control_")) {
+        // Owner remote-management command. The server-side state change is the
+        // source of truth (status/feature gates run on every request); this
+        // push only makes the device react immediately.
+        final command = (data['command'] ?? '').toString();
+        log('[control] command: $command');
+        if (onControlCommand != null) {
+          onControlCommand!(command, data);
+        }
       }
     } catch (e) {
       print("Native channel error: $e");

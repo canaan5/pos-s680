@@ -471,6 +471,30 @@ class UserProvider extends StateNotifier<UserModel> {
             }
           };
 
+          // Owner remote-management commands on control_{serial}. The backend
+          // enforces status/feature server-side on every request, so here we
+          // only need to react to the credential/lifecycle commands: forcing the
+          // operator back through auth applies the server-side block or the
+          // cleared password/PIN (the device then re-onboards). feature_update /
+          // config_refresh need no forced action — the menu refreshes on the
+          // next dashboard load and the server gate already blocks disabled
+          // services.
+          WebSocketService.instance.onControlCommand = (command, _) async {
+            switch (command) {
+              case 'block':
+              case 'logout':
+              case 'pin_reset':
+              case 'password_reset':
+                WebSocketService.instance.disconnect();
+                await logout();
+                break;
+              case 'unblock':
+              case 'feature_update':
+              case 'config_refresh':
+                break;
+            }
+          };
+
           // The device API returns the channels + Centrifugo url to use;
           // fall back to the per-serial channel names if absent.
           final data = (res['data'] ?? const {}) as Map;
