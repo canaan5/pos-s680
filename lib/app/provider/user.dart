@@ -500,11 +500,20 @@ class UserProvider extends StateNotifier<UserModel> {
           final data = (res['data'] ?? const {}) as Map;
           final channels = ((data['channels'] as List?)?.map((e) => e.toString()).toList()) ??
               ["print_${state.serial}", "inflow_${state.serial}"];
+          // Per-channel subscription tokens (bind each subscription to this
+          // device so it can't subscribe to another tenant's channels). Absent
+          // on older backends — the websocket service then subscribes tokenless.
+          final tokens = <String, String>{};
+          final rawTokens = data['tokens'];
+          if (rawTokens is Map) {
+            rawTokens.forEach((k, v) => tokens[k.toString()] = v.toString());
+          }
           WebSocketService.instance.connect(
             data['token'],
             channels,
             state,
             url: data['url']?.toString(),
+            tokens: tokens,
           );
         }
       });

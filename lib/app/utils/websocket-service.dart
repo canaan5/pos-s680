@@ -33,7 +33,8 @@ class WebSocketService {
   bool _isConnected = false;
   UserModel? _user;
 
-  void connect(String token, List<String> channels, UserModel user, {String? url}) {
+  void connect(String token, List<String> channels, UserModel user,
+      {String? url, Map<String, String> tokens = const {}}) {
 
     _user = user;
     if (url != null && url.isNotEmpty) {
@@ -61,12 +62,17 @@ class WebSocketService {
     _client.connect();
 
     for (var channel in channels) {
-      _subscribeToChannel(channel);
+      _subscribeToChannel(channel, tokens[channel]);
     }
   }
 
-  void _subscribeToChannel(String channel) {
-    final subscription = _client.newSubscription(channel);
+  void _subscribeToChannel(String channel, [String? subToken]) {
+    // Subscribe WITH the per-channel subscription token when the backend issued
+    // one (binds the subscription to this device's identity). Falls back to a
+    // tokenless subscribe for older backends that don't return tokens.
+    final subscription = (subToken != null && subToken.isNotEmpty)
+        ? _client.newSubscription(channel, SubscriptionConfig(token: subToken))
+        : _client.newSubscription(channel);
 
     subscription.publication.listen((event) {
       final message = jsonDecode(utf8.decode(event.data));
