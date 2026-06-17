@@ -71,6 +71,18 @@ class MyInterceptor implements Interceptor {
       return response;
     }
 
+    // 403 TERMINAL_BLOCKED: the business owner suspended/decommissioned this
+    // device. The backend gates EVERY device request on the terminal's status,
+    // so this can surface on any endpoint — including the first call after the
+    // device reconnects (when it was offline for the realtime block push). End
+    // the session and route back to activation; re-auth would only loop since a
+    // blocked terminal is rejected at the auth chokepoint too.
+    if (response.statusCode == 403 && _isBlocked(response)) {
+      await _clearSession();
+      router.go('/activate');
+      return response;
+    }
+
     if (response.statusCode == 401 && !isAuthRoute) {
       final fresh = await _silentReauth();
       if (fresh != null) {
@@ -82,6 +94,27 @@ class MyInterceptor implements Interceptor {
     }
 
     return response;
+  }
+
+  // True when an error response is the owner-block (403 with code
+  // TERMINAL_BLOCKED). Reads the decoded error body / raw string defensively
+  // since the typed body is null on a non-2xx response.
+  bool _isBlocked<BodyType>(Response<BodyType> response) {
+    final raw = (response.error ?? response.bodyString).toString();
+    return raw.contains('TERMINAL_BLOCKED');
+  }
+
+  // Clears the device session tokens so a blocked terminal stops sending an
+  // authenticated (and rejected) request on every call. The device_secret is
+  // intentionally kept so the terminal can re-authenticate if the owner later
+  // unblocks it.
+  Future<void> _clearSession() async {
+    final io = AppUtil.getIOSOptions();
+    final ao = AppUtil.getAndroidOptions();
+    await _storage.delete(key: Prefs.accessToken, iOptions: io, aOptions: ao);
+    await _storage.delete(key: Prefs.refreshToken, iOptions: io, aOptions: ao);
+    Prefs.setString(Prefs.accessToken, '');
+    Prefs.setInt(Prefs.loginAt, 0);
   }
 
   // Refresh token first, then a full device-secret re-auth. Returns a fresh
