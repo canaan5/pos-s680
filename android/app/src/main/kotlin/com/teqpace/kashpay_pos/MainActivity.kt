@@ -87,6 +87,12 @@ class MainActivity: FlutterFragmentActivity(), MessageCodec<JSONObject> {
     private var isEmvProcessing = false
     private val emvLock = Object()
 
+    // EMV timeout watchdog. The thread reference lets us interrupt a stale
+    // watchdog, and the generation counter lets a watchdog that is already
+    // mid-sleep recognise that it no longer owns the active transaction.
+    private var emvTimeoutThread: Thread? = null
+    private var emvTimeoutGeneration = 0L
+
     lateinit var TID: String
     lateinit var MID: String
     lateinit var TMK: String
@@ -983,6 +989,10 @@ class MainActivity: FlutterFragmentActivity(), MessageCodec<JSONObject> {
         println("Resetting all transaction data...")
 
         try {
+            // Stop the timeout watchdog for the transaction that is finishing so
+            // it cannot wake up later and reset the NEXT transaction.
+            cancelEmvTimeout()
+
             // Required by the Trendit basesdk EMV contract: must be called after
             // each process() invocation completes (success OR failure) to close
             // the card device and release per-transaction kernel state. Skipping
@@ -1050,14 +1060,29 @@ class MainActivity: FlutterFragmentActivity(), MessageCodec<JSONObject> {
      * Start a timeout mechanism to automatically reset EMV if it gets stuck
      */
     private fun startEmvTimeout() {
-        thread {
+        val generation: Long
+        synchronized(emvLock) {
+            // Interrupt any watchdog left over from a previous transaction and
+            // bump the generation so that, even if that old watchdog is mid-sleep
+            // and misses the interrupt, it will see a stale generation and bail
+            // instead of resetting THIS transaction.
+            emvTimeoutThread?.interrupt()
+            emvTimeoutGeneration++
+            generation = emvTimeoutGeneration
+        }
+
+        emvTimeoutThread = thread {
             try {
                 // Wait for 60 seconds
                 Thread.sleep(60000)
 
                 // Check if EMV is still processing after timeout
                 synchronized(emvLock) {
-                    if (isEmvProcessing) {
+                    // Only fire if this watchdog still owns the active transaction.
+                    // A newer cashout bumps the generation, so a watchdog left over
+                    // from a finished transaction is a no-op here and can never
+                    // reset a later, in-flight transaction.
+                    if (isEmvProcessing && generation == emvTimeoutGeneration) {
                         println("EMV timeout detected - force resetting EMV state")
 
                         try {
@@ -1078,6 +1103,20 @@ class MainActivity: FlutterFragmentActivity(), MessageCodec<JSONObject> {
                 println("Error in EMV timeout thread: ${e.message}")
                 e.printStackTrace()
             }
+        }
+    }
+
+    /**
+     * Cancel the EMV timeout watchdog once a transaction has finished (success,
+     * failure, or cancellation). Interrupts the sleeping thread and bumps the
+     * generation so any watchdog that already passed its interrupt check becomes
+     * a no-op. Safe to call when no watchdog is running.
+     */
+    private fun cancelEmvTimeout() {
+        synchronized(emvLock) {
+            emvTimeoutThread?.interrupt()
+            emvTimeoutThread = null
+            emvTimeoutGeneration++
         }
     }
 
