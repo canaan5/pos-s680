@@ -9,6 +9,7 @@ import com.trendit.basesdk.device.printer.PrinterConstants
 import com.trendit.basesdk.device.printer.PrinterDevice
 import com.trendit.basesdk.device.printer.format.BitmapFormat
 import com.trendit.basesdk.device.printer.format.PrintAlign
+import com.trendit.basesdk.device.printer.format.PrintDensity
 import com.trendit.basesdk.device.printer.format.PrintFontSize
 import com.trendit.basesdk.device.printer.format.TextFormat
 
@@ -17,6 +18,9 @@ class PrintManager {
     private val printer: PrinterDevice = POSDeviceManager.getInstance().printerDevice
 
     fun printCashout(context: Context, data: HashMap<String, Any>) {
+
+        // Darkest density for a bold, legible receipt
+        printer.setPrintDensity(PrintDensity.FORMAT_DENSITY_DARKER)
 
         val format = TextFormat()
         format.align = PrintAlign.FORMAT_ALIGN_LEFT
@@ -30,11 +34,13 @@ class PrintManager {
 
         //Print Logo
         val bitmap = BitmapFactory.decodeResource(context.resources, R.drawable.print_logo)
-        val logo = Bitmap.createScaledBitmap(bitmap, 370, 50, true)
+        val logoWidth = 370
+        val logoHeight = bitmap.height * logoWidth / bitmap.width
+        val logo = Bitmap.createScaledBitmap(bitmap, logoWidth, logoHeight, true)
         val bitmapFormat = BitmapFormat()
         bitmapFormat.align = PrintAlign.FORMAT_ALIGN_CENTER
-        bitmapFormat.height = 50
-        bitmapFormat.width = 370
+        bitmapFormat.height = logoHeight
+        bitmapFormat.width = logoWidth
         printer.printBitmap(bitmapFormat, logo)
 
         format.align = PrintAlign.FORMAT_ALIGN_CENTER
@@ -105,6 +111,9 @@ class PrintManager {
 
     fun printTransaction(context: Context, data: HashMap<String, Any>) {
 
+        // Darkest density for a bold, legible receipt
+        printer.setPrintDensity(PrintDensity.FORMAT_DENSITY_DARKER)
+
         var provider = "WALLET FUNDING"
         if (data["type"] != "fundinginboud") {
             provider = data["provider"].toString()
@@ -117,11 +126,13 @@ class PrintManager {
 
         //Print Logo
         val bitmap = BitmapFactory.decodeResource(context.resources, R.drawable.print_logo)
-        val logo = Bitmap.createScaledBitmap(bitmap, 370, 50, true)
+        val logoWidth = 370
+        val logoHeight = bitmap.height * logoWidth / bitmap.width
+        val logo = Bitmap.createScaledBitmap(bitmap, logoWidth, logoHeight, true)
         val bitmapFormat = BitmapFormat()
         bitmapFormat.align = PrintAlign.FORMAT_ALIGN_CENTER
-        bitmapFormat.height = 50
-        bitmapFormat.width = 370
+        bitmapFormat.height = logoHeight
+        bitmapFormat.width = logoWidth
         printer.printBitmap(bitmapFormat, logo)
 
         format.fontSize = PrintFontSize.FORMAT_FONT_SIZE_SMALL
@@ -200,6 +211,10 @@ class PrintManager {
     }
 
     fun printManagerReport(context: Context, data: HashMap<String, Any>) {
+
+        // Darkest density for a bold, legible receipt
+        printer.setPrintDensity(PrintDensity.FORMAT_DENSITY_DARKER)
+
         val format = TextFormat()
         format.align = PrintAlign.FORMAT_ALIGN_LEFT
         format.fontSize = PrintFontSize.FORMAT_FONT_SIZE_MEDIUM
@@ -207,11 +222,13 @@ class PrintManager {
 
         // Print Logo
         val bitmap = BitmapFactory.decodeResource(context.resources, R.drawable.print_logo)
-        val logo = Bitmap.createScaledBitmap(bitmap, 370, 50, true)
+        val logoWidth = 370
+        val logoHeight = bitmap.height * logoWidth / bitmap.width
+        val logo = Bitmap.createScaledBitmap(bitmap, logoWidth, logoHeight, true)
         val bitmapFormat = BitmapFormat()
         bitmapFormat.align = PrintAlign.FORMAT_ALIGN_CENTER
-        bitmapFormat.height = 50
-        bitmapFormat.width = 370
+        bitmapFormat.height = logoHeight
+        bitmapFormat.width = logoWidth
         printer.printBitmap(bitmapFormat, logo)
 
         // Header Section
