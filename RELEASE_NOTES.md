@@ -2,13 +2,70 @@
 
 **App:** Cashbridge Business (by Cashbridge MFB)
 **Device:** Trendit S680
-**Version:** 1.0.2 (build 2)
-**Released:** 15 June 2026
 **Backend:** api.cashbridgepay.com (`/v1/business/pos`)
 
 ---
 
-## Overview
+## 1.0.3 (build 3) — 17 June 2026
+
+### Overview
+
+This release introduces **remote fleet management**: owners can now control
+terminals in real time from the Cashbridge backend — block or log out a device,
+reset its credentials, and trigger remote receipt reprints. It also rebrands the
+printed receipt, hardens card-payment timeout handling, and fixes over-the-air
+installs after the rebrand.
+
+### 🛰️ Remote device management & fleet control
+
+- **Owner remote commands:** terminals now act on real-time commands over a new
+  per-device `control_{serial}` channel — **block**, **logout**, **PIN reset**
+  and **password reset** force the terminal to re-authenticate so a server-side
+  block or cleared credential takes effect immediately; **feature-update** and
+  **config-refresh** are accepted as no-ops (enforced server-side).
+- **Self-logout on a blocked terminal:** when an owner suspends or decommissions
+  a device, the backend rejects every request with `403 TERMINAL_BLOCKED`. The
+  app now clears the session and returns to activation instead of retry-looping,
+  so a device that was offline when it was blocked is locked out as soon as it
+  reconnects.
+- **Per-device real-time channels:** each subscription is bound to the
+  terminal's hardware serial using per-channel subscription tokens, so a terminal
+  can only receive its own inflow, control and fleet events — never another
+  tenant's. Backward compatible: falls back gracefully when the backend issues
+  no tokens.
+- **Owner-initiated reprints:** remote receipt reprints (`print_{serial}`) now
+  work end-to-end — removed a leftover dev-device gate that blocked all real
+  terminals, and reprints route to the correct layout (cashout vs transaction).
+
+### 🧾 Receipts & printing
+
+- Printed receipts now carry the **CashBridge** mark instead of the legacy
+  kashPay logo, scaled to preserve its aspect ratio.
+- Receipts print **darker** — print density was raised across cashout,
+  transaction and end-of-day/week/month reports, which previously printed too
+  light.
+
+### 💳 Card payments (cashout)
+
+- **Fixed a timeout watchdog cancelling the next transaction:** a completed
+  cashout's 60-second EMV timeout could fire midway through a following
+  transaction and reset it. The watchdog is now tagged per transaction and torn
+  down with the transaction it belongs to.
+
+### 🔄 Stability & updates
+
+- **Fixed OTA updates that downloaded but never installed:** the Android
+  file-provider authority still used the pre-rebrand identifier, so the installer
+  never launched. OTA installs now complete on the rebranded app
+  (`com.cashbridgepay.app`).
+- **Scrollable release notes** on the update screens, so the install button stays
+  reachable on a mandatory update even with a long changelog.
+
+---
+
+## 1.0.2 (build 2) — 15 June 2026
+
+### Overview
 
 This is the **first release on the Trendit S680 after rebranding**. The terminal
 app has moved off the legacy Trendit POS platform and is now **Cashbridge
@@ -17,9 +74,7 @@ and feel, this build hardens the card-payment (cashout) path, rewires all
 value-added services onto the device API, and adds reliable over-the-air
 updates.
 
----
-
-## ✨ New brand experience
+### ✨ New brand experience
 
 - Rebranded the terminal end-to-end to **Cashbridge Business** — device label,
   app name, splash, loader and onboarding.
@@ -35,7 +90,7 @@ updates.
 - Unified auth screens on a dark background with status bar / hardware bottom bar
   matched to each screen.
 
-## 💳 Card payments (cashout)
+### 💳 Card payments (cashout)
 
 - **More reliable approvals:** every card dip now sends the EMV transaction
   counter (ATC) so each transaction gets a unique idempotency key. This fixes a
@@ -57,14 +112,14 @@ updates.
   channel telemetry, and attach a best-effort terminal location (never blocks
   the transaction).
 
-## 🔁 Bills, airtime & transfers
+### 🔁 Bills, airtime & transfers
 
 - All value-added services — airtime, data, electricity, cable, betting and
   bank transfers — now run on the Cashbridge device API (`/pos/bills` and
   `/pos/transfer`).
 - Server-side transaction-PIN verification before any debit.
 
-## 🧾 Receipts & history
+### 🧾 Receipts & history
 
 - Home transaction-history card now populates on dashboard refresh.
 - Transaction history loads on screen open with corrected paging (resets on
@@ -73,7 +128,7 @@ updates.
 - Fixed a crash that blanked the transaction-detail screen when a record had an
   empty or invalid date.
 
-## 👤 Operator access & sessions
+### 👤 Operator access & sessions
 
 - Operator onboarding and login gate: set password and transaction PIN after
   activation, then log in before reaching the dashboard.
@@ -82,7 +137,7 @@ updates.
 - Activation now self-restores after a reinstall.
 - Removed the legacy admin PIN and merchant self-registration flow.
 
-## 🔄 Stability & updates
+### 🔄 Stability & updates
 
 - **New over-the-air updates:** updates compare by version code, verify the
   download's SHA-256 before installing, and can enforce a mandatory update via a
@@ -90,7 +145,7 @@ updates.
 - Hardware back button no longer silently exits the app — it now shows an
   exit-confirmation prompt when there is nothing left to navigate back to.
 
-## 🔒 Security & compliance
+### 🔒 Security & compliance
 
 - Release builds never log cardholder data — PIN, PAN, track data and
   encryption keys are stripped from logs (PCI-DSS). Verbose HTTP logging is
@@ -98,7 +153,7 @@ updates.
 - Hardened cashout client with PCI-safe logging, idempotency and clearer error
   surfacing.
 
-## 🛠 Platform
+### 🛠 Platform
 
 - Device API migrated to the Cashbridge backend (`api.cashbridgepay.com`); the
   terminal authenticates by hardware serial — no human login token required.
