@@ -97,7 +97,10 @@ class WebSocketService {
     try {
       if (channel.startsWith("inflow_")) {
 
-        await UserProvider.methodChannel.invokeMethod('play-sound');
+        // Audible alert: announce the payment by voice when the terminal has a
+        // TTS engine ("Payment of 200 naira received from Canaan"), otherwise
+        // fall back to the 2-second beep. Either way the operator is alerted.
+        await _announceInflow(data);
 
         TransactionModel transaction = TransactionModel.fromJson(data);
 
@@ -149,6 +152,30 @@ class WebSocketService {
       }
     } catch (e) {
       print("Native channel error: $e");
+    }
+  }
+
+  /// Speaks the cash-in announcement on the native side, falling back to the
+  /// 2-second beep when the terminal has no TTS engine (or speak fails). The
+  /// backend supplies a ready-to-speak line in `meta.voice`; we reconstruct one
+  /// from amount + sender if it's absent (older backend).
+  Future<void> _announceInflow(Map<String, dynamic> data) async {
+    String voice = '';
+    final meta = data['meta'];
+    if (meta is Map && meta['voice'] != null) {
+      voice = meta['voice'].toString();
+    }
+    if (voice.isEmpty) {
+      final amount = (data['amount'] is num) ? data['amount'] as num : 0;
+      final sender = (data['account_name'] ?? '').toString();
+      voice = 'Payment of ${amount.toStringAsFixed(0)} naira'
+          '${sender.isNotEmpty ? ' received from $sender' : ' received'}';
+    }
+    try {
+      await UserProvider.methodChannel.invokeMethod('speak', {'text': voice});
+    } catch (_) {
+      // No TTS engine / speak failed → guarantee the 2-second beep alert.
+      await UserProvider.methodChannel.invokeMethod('play-sound');
     }
   }
 

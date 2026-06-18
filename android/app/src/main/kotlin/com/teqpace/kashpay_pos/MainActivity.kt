@@ -4,9 +4,15 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
+import android.location.LocationListener
 import android.location.LocationManager
 import android.media.AudioManager
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.media.ToneGenerator
+import android.speech.tts.TextToSpeech
+import java.util.Locale
 import androidx.annotation.NonNull
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -112,10 +118,19 @@ class MainActivity: FlutterFragmentActivity(), MessageCodec<JSONObject> {
     private var ret = -1000
     public var offlineCard = false
 
+    // Text-to-speech engine for spoken cash-in alerts ("Payment of 200 naira
+    // received from <sender>"). Best-effort: ttsReady stays false on devices
+    // with no TTS engine, and the speak handler then reports TTS_UNAVAILABLE so
+    // the Dart side falls back to the 2-second beep.
+    private var tts: TextToSpeech? = null
+    private var ttsReady = false
+
 
     override fun configureFlutterEngine(@NonNull flutterEngine: FlutterEngine) {
         instance = this
         activity = this@MainActivity
+
+        initTextToSpeech()
 
         GeneratedPluginRegistrant.registerWith(flutterEngine)
 
@@ -280,6 +295,36 @@ class MainActivity: FlutterFragmentActivity(), MessageCodec<JSONObject> {
                     println("Beep sound played")
                     result.success("Beep sound played")
                 }
+                "speak" -> {
+                    // Spoken cash-in alert, e.g. "Payment of 200 naira received
+                    // from Canaan". Reports TTS_UNAVAILABLE when there's no TTS
+                    // engine so the Dart side falls back to the 2-second beep.
+                    val text = if (call.hasArgument("text")) call.argument<String>("text") ?: "" else ""
+                    if (text.isBlank()) {
+                        result.error("NO_TEXT", "No text to speak", null)
+                        return@setMethodCallHandler
+                    }
+                    val engine = tts
+                    if (engine == null || !ttsReady) {
+                        result.error("TTS_UNAVAILABLE", "Text-to-speech not available", null)
+                        return@setMethodCallHandler
+                    }
+                    // Short attention beep, then speak on the alarm stream so the
+                    // announcement is audible over a noisy counter even when
+                    // media volume is low.
+                    try { pos.beeperDevice.beeps(1, 150, 0, 0) } catch (e: Exception) {}
+                    val params = Bundle().apply {
+                        putInt(TextToSpeech.Engine.KEY_PARAM_STREAM, AudioManager.STREAM_ALARM)
+                    }
+                    engine.speak(text, TextToSpeech.QUEUE_FLUSH, params, "cb-inflow")
+                    result.success("speaking")
+                }
+                "get-location" -> {
+                    // On-demand "locate this terminal" pull from the business app
+                    // (backend → control_{serial} request_location). Reply with a
+                    // fresh single fix, or null when none can be obtained.
+                    getFreshLocation(result)
+                }
                 "end-transaction" -> {
                     try {
                         val field39 = if (call.hasArgument("field39")) call.argument<String>("field39").toString() else "92"
@@ -357,6 +402,30 @@ class MainActivity: FlutterFragmentActivity(), MessageCodec<JSONObject> {
         }
     }
 
+
+    // Lazily stands up an Android TextToSpeech engine for spoken cash-in alerts.
+    // Best-effort: on a device without a TTS engine, init fails, ttsReady stays
+    // false, and the "speak" handler reports TTS_UNAVAILABLE (Dart then beeps).
+    private fun initTextToSpeech() {
+        if (tts != null) return
+        tts = TextToSpeech(applicationContext) { status ->
+            ttsReady = status == TextToSpeech.SUCCESS
+            if (ttsReady) {
+                tts?.language = Locale.US
+            } else {
+                println("TextToSpeech init failed: $status")
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        tts?.let {
+            it.stop()
+            it.shutdown()
+        }
+        tts = null
+        super.onDestroy()
+    }
 
     companion object {
         lateinit var instance: MainActivity
@@ -839,6 +908,83 @@ class MainActivity: FlutterFragmentActivity(), MessageCodec<JSONObject> {
         } catch (e: Exception) {
             println("attachLocation failed: ${e.message}")
         }
+    }
+
+    // getFreshLocation answers the business app's on-demand "locate this terminal"
+    // pull (control_{serial} request_location → Dart get-location). Unlike
+    // attachLocation (which reads a cached fix on the transaction thread), this
+    // requests ONE active update so the fix reflects where the device is now, with
+    // a timeout that falls back to the best last-known fix. Best-effort: replies
+    // with null when permission is denied or no fix can be obtained, so the caller
+    // stops waiting rather than hanging. Replies to Flutter exactly once.
+    private fun getFreshLocation(result: MethodChannel.Result) {
+        val fine = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val coarse = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val lm = getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+        if ((!fine && !coarse) || lm == null) {
+            result.success(null)
+            return
+        }
+
+        val replied = java.util.concurrent.atomic.AtomicBoolean(false)
+
+        fun lastKnownFix(): Map<String, Any>? {
+            var best: Location? = null
+            for (provider in listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER)) {
+                val loc = try { lm.getLastKnownLocation(provider) } catch (se: SecurityException) { null } ?: continue
+                val b = best
+                if (b == null || loc.accuracy < b.accuracy) best = loc
+            }
+            return best?.let { locationToMap(it) }
+        }
+
+        val listener = object : LocationListener {
+            override fun onLocationChanged(location: Location) {
+                if (replied.compareAndSet(false, true)) {
+                    try { lm.removeUpdates(this) } catch (_: Exception) {}
+                    result.success(locationToMap(location))
+                }
+            }
+            override fun onProviderEnabled(provider: String) {}
+            override fun onProviderDisabled(provider: String) {}
+            @Deprecated("legacy callback") override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
+        }
+
+        val provider = when {
+            lm.isProviderEnabled(LocationManager.GPS_PROVIDER) -> LocationManager.GPS_PROVIDER
+            lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER) -> LocationManager.NETWORK_PROVIDER
+            else -> null
+        }
+        if (provider == null) {
+            // No live provider enabled — return the best cached fix immediately.
+            if (replied.compareAndSet(false, true)) result.success(lastKnownFix())
+            return
+        }
+
+        try {
+            lm.requestSingleUpdate(provider, listener, Looper.getMainLooper())
+        } catch (e: Exception) {
+            if (replied.compareAndSet(false, true)) result.success(lastKnownFix())
+            return
+        }
+
+        // After 12s, stop waiting for an active fix and fall back to last-known.
+        Handler(Looper.getMainLooper()).postDelayed({
+            if (replied.compareAndSet(false, true)) {
+                try { lm.removeUpdates(listener) } catch (_: Exception) {}
+                result.success(lastKnownFix())
+            }
+        }, 12000)
+    }
+
+    // locationToMap shapes a fix as the {latitude, longitude, locationAccuracy}
+    // map the Dart side forwards to POST /v1/business/pos/location.
+    private fun locationToMap(loc: Location): Map<String, Any> {
+        val m = HashMap<String, Any>()
+        m["latitude"] = loc.latitude
+        m["longitude"] = loc.longitude
+        if (loc.hasAccuracy()) m["locationAccuracy"] = loc.accuracy.toDouble()
+        return m
     }
 
     private fun endTransaction(field39: String, field55: String) {
