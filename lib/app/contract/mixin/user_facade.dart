@@ -342,4 +342,21 @@ class UserFacade with HttpHandlerMixin implements IUserFacade {
       return left(ServerFailure.serverError(message: catchExceptions(result, e)));
     }
   }
+
+  @override
+  Future<Either<ServerFailure, Map<String, dynamic>>> reportLocation({required Map<String, dynamic> payload}) async {
+    Response? result;
+    try {
+      final result = await getIt<UserApiService>().reportLocation(payload);
+
+      if (result.isSuccessful) {
+        return right(result.body!);
+      } else {
+        final ApiResponse response = ApiResponse.fromJson(result.error as Map<String, dynamic>);
+        return left(ServerFailure.apiFailure(success: response.success, message: response.message, data: response.data, errors: response.errors));
+      }
+    } catch (e) {
+      return left(ServerFailure.serverError(message: catchExceptions(result, e)));
+    }
+  }
 }

@@ -488,6 +488,13 @@ class UserProvider extends StateNotifier<UserModel> {
                 WebSocketService.instance.disconnect();
                 await logout();
                 break;
+              case 'request_location':
+                // Owner tapped "refresh location" in the business app. Get a
+                // fresh GPS fix from the device and report it back; the backend
+                // stores it as the terminal's last location and the business app
+                // reverse-geocodes it to an address.
+                await _reportCurrentLocation();
+                break;
               case 'unblock':
               case 'feature_update':
               case 'config_refresh':
@@ -518,5 +525,25 @@ class UserProvider extends StateNotifier<UserModel> {
         }
       });
     });
+  }
+
+  /// Answers an owner's request_location control command: asks the native layer
+  /// for a fresh GPS fix and reports it to the backend (POST /pos/location),
+  /// which stores it as this terminal's last-known location. Best-effort —
+  /// reports null coordinates when no fix is available so the app stops waiting,
+  /// and swallows errors (this is advisory location, never gates anything).
+  Future<void> _reportCurrentLocation() async {
+    try {
+      final fix = await methodChannel.invokeMethod('get-location');
+      final payload = <String, dynamic>{
+        'latitude': fix is Map ? fix['latitude'] : null,
+        'longitude': fix is Map ? fix['longitude'] : null,
+        'accuracy': fix is Map ? fix['locationAccuracy'] : null,
+      };
+      await getIt<IUserFacade>().reportLocation(payload: payload);
+      log('reported device location: $payload');
+    } catch (e) {
+      log('reportLocation failed: $e');
+    }
   }
 }

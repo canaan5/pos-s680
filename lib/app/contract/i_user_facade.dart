@@ -75,4 +75,8 @@ abstract class IUserFacade {
 
   // Centrifugo connection token + channels + url.
   Future<Either<ServerFailure, Map<String, dynamic>>> webToken();
+
+  // Report this terminal's current GPS fix, answering an owner's request_location
+  // pull. payload: { latitude, longitude, accuracy } (any may be null).
+  Future<Either<ServerFailure, Map<String, dynamic>>> reportLocation({required Map<String, dynamic> payload});
 }

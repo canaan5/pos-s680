@@ -86,6 +86,12 @@ abstract class UserApiService extends ChopperService {
   @Get(path: '/transactions')
   Future<Response<Map<String, dynamic>>> transactions(@queryMap Map<String, dynamic> queries);
 
+  // Report this terminal's current GPS fix, answering an owner's request_location
+  // pull (the business app's "refresh location"). body: { latitude, longitude,
+  // accuracy } — any may be null when the device couldn't get a fix.
+  @Post(path: '/location')
+  Future<Response<Map<String, dynamic>>> reportLocation(@body Map<String, dynamic> data);
+
   //******************************** CARD CASHOUT (ISO 8583) ********************************** */
 
   // Native card cashout. body carries the EMV/track data captured by the

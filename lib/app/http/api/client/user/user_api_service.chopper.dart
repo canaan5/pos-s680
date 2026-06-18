@@ -258,4 +258,19 @@ final class _$UserApiService extends UserApiService {
     );
     return client.send<Map<String, dynamic>, Map<String, dynamic>>($request);
   }
+
+  @override
+  Future<Response<Map<String, dynamic>>> reportLocation(
+      Map<String, dynamic> data) {
+    final Uri $url =
+        Uri.parse('https://api.cashbridgepay.com/v1/business/pos/location');
+    final $body = data;
+    final Request $request = Request(
+      'POST',
+      $url,
+      client.baseUrl,
+      body: $body,
+    );
+    return client.send<Map<String, dynamic>, Map<String, dynamic>>($request);
+  }
 }
