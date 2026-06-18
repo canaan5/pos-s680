@@ -6,6 +6,39 @@
 
 ---
 
+## 1.0.4 (build 4) — 18 June 2026
+
+### Overview
+
+A **performance and consistency** release. The app no longer fetches fonts over
+the network at runtime — a long-standing cause of sluggish, janky screens on the
+terminal — and every services screen now wears the same Cashbridge design as
+Cashout, so the whole app reads as one brand.
+
+### ⚡ Performance
+
+- **Fonts are now bundled, not downloaded.** The app used `google_fonts`, which
+  fetched Manrope/Inter/PublicSans from `fonts.gstatic.com` on first use of each
+  screen — on the POS terminal (slow CPU, flaky network) this stalled and janked
+  every screen's first paint, and silently fell back to a default font when
+  offline. All weights are now shipped inside the app and runtime fetching is
+  disabled (`GoogleFonts.config.allowRuntimeFetching = false`), so text renders
+  instantly and identically online or offline. This is independent of release vs
+  debug — it was slow in both before.
+
+### 🎨 Services rebrand
+
+- **All service screens now match the Cashbridge Business design** (previously
+  only Cashout did): **Transfer, Airtime, Data, Cable TV, Electricity and
+  Betting** were ported to the shared design system — the `AppNavBar` header,
+  grey-filled rounded input fields with ClashDisplay labels, Inter typography,
+  the gradient primary button, and full light/dark theming. A new shared
+  `FieldLabel` / `FieldShell` widget set keeps every service flow visually
+  identical. Styling only — all payment logic, validation and navigation are
+  unchanged.
+
+---
+
 ## 1.0.3 (build 3) — 17 June 2026
 
 ### Overview

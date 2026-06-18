@@ -2,7 +2,7 @@ name: kashpay_pos
 description: "kashpay POS by Cashbridge MFB"
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 
-version: 1.0.3+3
+version: 1.0.4+4
 
 environment:
   sdk: '>=3.8.1 <4.0.0'
@@ -121,6 +121,12 @@ flutter:
     - assets/images/slides/
     - assets/images/bills/
     - assets/patterns/
+    # Pre-bundled Manrope/Inter/PublicSans static weights. google_fonts loads
+    # these from the asset bundle instead of fetching from fonts.gstatic.com at
+    # runtime (see GoogleFonts.config.allowRuntimeFetching = false in main()).
+    # Eliminates per-screen network font fetches that janked first paints on the
+    # POS terminal (slow CPU + flaky network).
+    - assets/google_fonts/
 
   fonts:
     - family: ClashDisplay

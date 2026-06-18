@@ -20,11 +20,12 @@ import 'package:kashpay_pos/app/utils/app.dart';
 import 'package:kashpay_pos/app/utils/asset.dart';
 import 'package:kashpay_pos/app/utils/money_input_formatter.dart';
 import 'package:kashpay_pos/app/utils/utils.dart';
+import 'package:kashpay_pos/app/widget/app-nav-bar.dart';
 import 'package:kashpay_pos/app/widget/beneficiaries.dart';
 import 'package:kashpay_pos/app/widget/button.dart';
-import 'package:kashpay_pos/app/widget/header.dart';
 import 'package:kashpay_pos/app/widget/save-beneficiary.dart';
 import 'package:kashpay_pos/app/widget/select-banks.dart';
+import 'package:kashpay_pos/app/widget/service-field.dart';
 import 'package:responsive_sizer/responsive_sizer.dart';
 import 'package:toastification/toastification.dart';
 
@@ -61,7 +62,7 @@ class TransferScreenState extends ConsumerState<TransferScreen> {
   Future<void> _setup() async {
 
     await Future.delayed(const Duration(milliseconds: 10));
-    
+
     ref.read(paymentProvider.notifier).onService('TRANSFER', 'banktransfer');
 
     _fetchBanks();
@@ -168,45 +169,35 @@ class TransferScreenState extends ConsumerState<TransferScreen> {
   @override
   Widget build(BuildContext context) {
 
-    final app = ref.watch(appProvider.notifier);
+    final app = ref.watch(appProvider);
+    final light = app.theme == ThemeMode.light;
 
-    if ( app.isDark() ) {
-      AppUtil.setBarColor(colorType: 'dark');
+    if ( light ) {
+      AppUtil.setBarColor(colorType: 'white');
     }
     else {
-      AppUtil.setBarColor(colorType: 'light');
+      AppUtil.setBarColor(colorType: 'dark');
     }
 
     final payment = ref.watch(paymentProvider);
 
     return Scaffold(
+      backgroundColor: light ? Colors.white : darkColor,
       body: SafeArea(
-        child: Container(
+        child: SizedBox(
           width: 100.w,
           height: 100.h,
-          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 1.h),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.start,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
 
-              Gap(2.h),
-
-              GestureDetector(
-                  onTap: () => context.pop(),
-                  child: SvgPicture.asset(Asset.arrowLeft, color: app.isDark() ? bgColour : darkColor)
-              ),
-
-              Gap(2.h),
-
-              const MyHeader(title: 'Send Money', subTitle: 'Send Money to any one in any banks'),
-
+              const AppNavBar(title: 'Send Money'),
 
               Expanded(
                   child: ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                     children: [
-
-                      Gap(4.h),
 
                       // Recipient selection
                       if ( newBeneficiary == false && beneficiaries.isNotEmpty && recipient.isEmpty )
@@ -216,11 +207,7 @@ class TransferScreenState extends ConsumerState<TransferScreen> {
                           children: [
                             Row(
                               children: [
-                                Expanded(
-                                    child: Text('Recipient', style: GoogleFonts.manrope(
-                                        color: app.isDark() ? bgColour : darkColor, fontWeight: FontWeight.w600, fontSize: 16.sp
-                                    ))
-                                ),
+                                const Expanded(child: FieldLabel('Recipient')),
 
                                 GestureDetector(
                                   onTap: () => AppDialog.openBottomSheet(context, "Beneficiaries", BeneficiariesWidget(service: payment.service, beneficiaries: beneficiaries, onSelect: (int index) {
@@ -237,8 +224,8 @@ class TransferScreenState extends ConsumerState<TransferScreen> {
                                       recipient = beneficiaries[index].toJson();
                                     });
                                   })),
-                                  child: Text('See all', style: GoogleFonts.manrope(
-                                      color: app.isDark() ? secondaryColour : primaryColour, fontSize: 15.sp
+                                  child: Text('See all', style: GoogleFonts.inter(
+                                      color: light ? primaryColour : secondaryColour, fontSize: 13, fontWeight: FontWeight.w600
                                   )),
                                 )
                               ],
@@ -269,7 +256,7 @@ class TransferScreenState extends ConsumerState<TransferScreen> {
                                             child: SizedBox(
                                               width: 14.w, height: 14.w,
                                               child: CircleAvatar(
-                                                backgroundColor: Colors.white,
+                                                backgroundColor: light ? Colors.white : darkColor[9],
                                                 child: Center(
                                                   child: SvgPicture.asset(Asset.plus),
                                                 ),
@@ -279,8 +266,8 @@ class TransferScreenState extends ConsumerState<TransferScreen> {
 
                                           Gap(1.h),
 
-                                          Text('Add New', style: GoogleFonts.manrope(
-                                              color: darkColor[2], fontSize: 14.sp, fontWeight: FontWeight.w600
+                                          Text('Add New', style: GoogleFonts.inter(
+                                              color: darkColor[light ? 6 : 3], fontSize: 12, fontWeight: FontWeight.w600
                                           ))
                                         ],
                                       ),
@@ -308,9 +295,10 @@ class TransferScreenState extends ConsumerState<TransferScreen> {
                                         SizedBox(
                                           width: 15.w, height: 15.w,
                                           child: CircleAvatar(
+                                            backgroundColor: primaryColour,
                                             child: Center(
-                                              child: Text(getNameAbbrev(beneficiary.name), style: GoogleFonts.manrope(
-                                                  color: Colors.white, fontSize: 17.sp, fontWeight: FontWeight.bold
+                                              child: Text(getNameAbbrev(beneficiary.name), style: GoogleFonts.inter(
+                                                  color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold
                                               )),
                                             ),
                                           ),
@@ -318,8 +306,8 @@ class TransferScreenState extends ConsumerState<TransferScreen> {
 
                                         Gap(1.h),
 
-                                        Text(formatAccountName(beneficiary.name), overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: GoogleFonts.manrope(
-                                            color: app.isDark() ? bgColour : darkColor, fontSize: 14.sp, fontWeight: FontWeight.w600
+                                        Text(formatAccountName(beneficiary.name), overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: GoogleFonts.inter(
+                                            color: light ? darkColor : darkColor[2], fontSize: 12, fontWeight: FontWeight.w600
                                         ))
                                       ],
                                     ),
@@ -337,28 +325,28 @@ class TransferScreenState extends ConsumerState<TransferScreen> {
                           shrinkWrap: true,
                           physics: const NeverScrollableScrollPhysics(),
                           children: [
-                            Text("Who do you want to send to?", style: GoogleFonts.manrope(
-                                color: app.isDark() ? bgColour : darkColor, fontWeight: FontWeight.w600, fontSize: 16.sp
-                            )),
+                            const FieldLabel("Who do you want to send to?"),
 
-                            Gap(1.h),
+                            Gap(1.5.h),
 
-                            TextFormField(
-                              textInputAction: TextInputAction.done,
-                              keyboardType: TextInputType.number,
-                              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                              autofocus: true,
-                              maxLength: 10,
-                              decoration: const InputDecoration(
-                                hintText: 'Account Number',
-                                counterText: '',
+                            FieldShell(
+                              child: TextFormField(
+                                textInputAction: TextInputAction.done,
+                                keyboardType: TextInputType.number,
+                                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                                autofocus: true,
+                                maxLength: 10,
+                                style: GoogleFonts.inter(
+                                    color: light ? darkColor : darkColor[2], fontSize: 15, fontWeight: FontWeight.w500
+                                ),
+                                decoration: serviceInputDecoration(context, hint: 'Account Number'),
+                                onChanged: (value) {
+                                  ref.read(paymentProvider.notifier).onAccountNumber(value);
+                                  if ( value.length == 10 ) {
+                                    AppDialog.openBottomSheet(context, "Select Bank", SelectBanksWidget(banks: bankList, onSelect: () => validate()), height: 80);
+                                  }
+                                },
                               ),
-                              onChanged: (value) {
-                                ref.read(paymentProvider.notifier).onAccountNumber(value);
-                                if ( value.length == 10 ) {
-                                  AppDialog.openBottomSheet(context, "Select Bank", SelectBanksWidget(banks: bankList, onSelect: () => validate()), height: 80);
-                                }
-                              },
                             ),
                           ],
                         ),
@@ -366,24 +354,27 @@ class TransferScreenState extends ConsumerState<TransferScreen> {
 
                       // recipient card
                       if ( recipient.isNotEmpty)
-                        ListTile(
-                          title: Text(payment.accountName, overflow: TextOverflow.ellipsis, style: GoogleFonts.manrope(
-                              color: app.isDark() ? bgColour : darkColor, fontWeight: FontWeight.w600, fontSize: 16.sp
-                          )),
-                          tileColor: app.isDark() ? primaryColour[11] : bgColour,
-                          subtitle: Text('${payment.accountNumber}: ${payment.bank}', overflow: TextOverflow.ellipsis, style: GoogleFonts.manrope(
-                            height: 0, color: darkColor[4], fontWeight: FontWeight.w600, fontSize: 14.sp
-                          )),
-                          leading: Container(
-                            width: 10.w, height: 10.w,
-                            decoration: BoxDecoration(
-                              color: primaryColour,
-                              borderRadius: BorderRadius.circular(10)
-                            ),
-                            alignment: Alignment.center,
-                            child: Text(getNameAbbrev(payment.accountName), style: GoogleFonts.manrope(
-                              fontSize: 18.sp, fontWeight: FontWeight.w600, color: Colors.white, height: 0
+                        FieldShell(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          child: ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(payment.accountName, overflow: TextOverflow.ellipsis, style: GoogleFonts.inter(
+                                color: light ? darkColor : darkColor[2], fontWeight: FontWeight.w600, fontSize: 15
                             )),
+                            subtitle: Text('${payment.accountNumber}: ${payment.bank}', overflow: TextOverflow.ellipsis, style: GoogleFonts.inter(
+                              height: 0, color: darkColor[light ? 5 : 4], fontWeight: FontWeight.w500, fontSize: 13
+                            )),
+                            leading: Container(
+                              width: 10.w, height: 10.w,
+                              decoration: BoxDecoration(
+                                color: primaryColour,
+                                borderRadius: BorderRadius.circular(10)
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(getNameAbbrev(payment.accountName), style: GoogleFonts.inter(
+                                fontSize: 16, fontWeight: FontWeight.w600, color: Colors.white, height: 0
+                              )),
+                            ),
                           ),
                         ),
 
@@ -396,32 +387,29 @@ class TransferScreenState extends ConsumerState<TransferScreen> {
 
                           Gap(3.h),
 
-                          Text("How much do you want to send?", style: GoogleFonts.manrope(
-                              color: app.isDark() ? bgColour : darkColor, fontWeight: FontWeight.bold, fontSize: 16.sp
-                          )),
+                          const FieldLabel("How much do you want to send?"),
 
-                          Gap(1.h),
+                          Gap(1.5.h),
 
-                          TextFormField(
-                            controller: amountCtrl,
-                            textInputAction: TextInputAction.next,
-                            keyboardType: TextInputType.number,
-                            inputFormatters: <TextInputFormatter>[
-                              MoneyInputFormatter(),
-                            ],
-                            style: GoogleFonts.inter(
-                                fontSize: 23.sp, fontWeight: FontWeight.bold
+                          FieldShell(
+                            child: TextFormField(
+                              controller: amountCtrl,
+                              textInputAction: TextInputAction.next,
+                              keyboardType: TextInputType.number,
+                              inputFormatters: <TextInputFormatter>[
+                                MoneyInputFormatter(),
+                              ],
+                              style: GoogleFonts.inter(
+                                  color: light ? darkColor : darkColor[2], fontSize: 22, fontWeight: FontWeight.bold
+                              ),
+                              decoration: serviceInputDecoration(context, hint: '₦0.0'),
+                              onChanged: (String value) {
+                                if ( value.trim().isNotEmpty ) {
+                                  ref.read(paymentProvider.notifier).onAmount(double.parse(value.trim().replaceAll(RegExp(r"\D"), "")));
+                                }
+                              },
+                              onFieldSubmitted: (val) => newBeneficiary ? null : validate(isBeneficiary: true)
                             ),
-                            decoration: InputDecoration(
-                              hintText: '₦0.0',
-                              hintStyle: GoogleFonts.inter(),
-                            ),
-                            onChanged: (String value) {
-                              if ( value.trim().isNotEmpty ) {
-                                ref.read(paymentProvider.notifier).onAmount(double.parse(value.trim().replaceAll(RegExp(r"\D"), "")));
-                              }
-                            },
-                            onFieldSubmitted: (val) => newBeneficiary ? null : validate(isBeneficiary: true)
                           ),
                         ],
                       ),
@@ -435,20 +423,21 @@ class TransferScreenState extends ConsumerState<TransferScreen> {
 
                           Gap(3.h),
 
-                          Text("Add notes", style: GoogleFonts.manrope(
-                              color: app.isDark() ? bgColour : darkColor, fontWeight: FontWeight.w600, fontSize: 16.sp
-                          )),
+                          const FieldLabel("Add notes"),
 
-                          Gap(1.h),
+                          Gap(1.5.h),
 
-                          TextFormField(
-                            textInputAction: TextInputAction.done,
-                            keyboardType: TextInputType.text,
-                            maxLength: 200,
-                            onChanged: (value) => ref.read(paymentProvider.notifier).onNarration(value),
-                            decoration: const InputDecoration(
-                              hintText: 'Narration',
-                            )
+                          FieldShell(
+                            child: TextFormField(
+                              textInputAction: TextInputAction.done,
+                              keyboardType: TextInputType.text,
+                              maxLength: 200,
+                              style: GoogleFonts.inter(
+                                  color: light ? darkColor : darkColor[2], fontSize: 15, fontWeight: FontWeight.w500
+                              ),
+                              onChanged: (value) => ref.read(paymentProvider.notifier).onNarration(value),
+                              decoration: serviceInputDecoration(context, hint: 'Narration'),
+                            ),
                           ),
                         ],
                       ),

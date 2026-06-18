@@ -20,11 +20,12 @@ import 'package:kashpay_pos/app/utils/app.dart';
 import 'package:kashpay_pos/app/utils/asset.dart';
 import 'package:kashpay_pos/app/utils/money_input_formatter.dart';
 import 'package:kashpay_pos/app/utils/utils.dart';
+import 'package:kashpay_pos/app/widget/app-nav-bar.dart';
 import 'package:kashpay_pos/app/widget/beneficiaries.dart';
 import 'package:kashpay_pos/app/widget/button.dart';
-import 'package:kashpay_pos/app/widget/header.dart';
 import 'package:kashpay_pos/app/widget/save-beneficiary.dart';
 import 'package:kashpay_pos/app/widget/select-provider.dart';
+import 'package:kashpay_pos/app/widget/service-field.dart';
 import 'package:responsive_sizer/responsive_sizer.dart';
 import 'package:toastification/toastification.dart';
 
@@ -105,48 +106,35 @@ class AirtimeState extends ConsumerState<AirtimeScreen> {
   @override
   Widget build(BuildContext context) {
 
-    final app = ref.watch(appProvider.notifier);
+    final app = ref.watch(appProvider);
+    final light = app.theme == ThemeMode.light;
 
-    if ( app.isDark() ) {
-      AppUtil.setBarColor(colorType: 'dark');
+    if ( light ) {
+      AppUtil.setBarColor(colorType: 'white');
     }
     else {
-      AppUtil.setBarColor(colorType: 'light');
+      AppUtil.setBarColor(colorType: 'dark');
     }
 
     final payment = ref.watch(paymentProvider);
 
     return Scaffold(
+      backgroundColor: light ? Colors.white : darkColor,
       body: SafeArea(
-        child: Container(
+        child: SizedBox(
           width: 100.w,
           height: 100.h,
-          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 1.h),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.start,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
 
-              Gap(2.h),
-
-              GestureDetector(
-                  onTap: () => context.pop(),
-                  child: SvgPicture.asset(Asset.arrowLeft, color: app.isDark() ? bgColour : darkColor)
-              ),
-
-              Gap(2.h),
-
-              const MyHeader(
-                title: 'Buy Airtime',
-                subTitle: 'Buy for self or send to any network',
-              ),
-
+              const AppNavBar(title: 'Buy Airtime'),
 
               Expanded(
                   child: ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                     children: [
-
-                      Gap(4.h),
 
                       // Recipient selection
                       if ( newBeneficiary == false && beneficiaries.isNotEmpty && payment.recipient.isEmpty )
@@ -156,11 +144,7 @@ class AirtimeState extends ConsumerState<AirtimeScreen> {
                           children: [
                             Row(
                               children: [
-                                Expanded(
-                                    child: Text('Recipient', style: GoogleFonts.manrope(
-                                        color: app.isDark() ? darkColor[2] : darkColor, fontWeight: FontWeight.w600, fontSize: 16.sp
-                                    ))
-                                ),
+                                const Expanded(child: FieldLabel('Recipient')),
 
                                 GestureDetector(
                                   onTap: () => AppDialog.openBottomSheet(context, "Beneficiaries", BeneficiariesWidget(service: payment.service, beneficiaries: beneficiaries, onSelect: (int index) {
@@ -173,8 +157,8 @@ class AirtimeState extends ConsumerState<AirtimeScreen> {
 
                                   })
                                   ),
-                                  child: Text('See all', style: GoogleFonts.manrope(
-                                      color: app.isDark() ? secondaryColour : primaryColour, fontSize: 15.sp
+                                  child: Text('See all', style: GoogleFonts.inter(
+                                      color: light ? primaryColour : secondaryColour, fontSize: 13, fontWeight: FontWeight.w600
                                   )),
                                 )
                               ],
@@ -205,7 +189,7 @@ class AirtimeState extends ConsumerState<AirtimeScreen> {
                                             child: SizedBox(
                                               width: 14.w, height: 14.w,
                                               child: CircleAvatar(
-                                                backgroundColor: Colors.white,
+                                                backgroundColor: light ? Colors.white : darkColor[9],
                                                 child: Center(
                                                   child: SvgPicture.asset(Asset.plus),
                                                 ),
@@ -215,8 +199,8 @@ class AirtimeState extends ConsumerState<AirtimeScreen> {
 
                                           Gap(1.h),
 
-                                          Text('Add New', style: GoogleFonts.manrope(
-                                              color: darkColor[2], fontSize: 14.sp, fontWeight: FontWeight.w600
+                                          Text('Add New', style: GoogleFonts.inter(
+                                              color: darkColor[light ? 6 : 3], fontSize: 12, fontWeight: FontWeight.w600
                                           ))
                                         ],
                                       ),
@@ -243,8 +227,8 @@ class AirtimeState extends ConsumerState<AirtimeScreen> {
 
                                         Gap(1.h),
 
-                                        Text(beneficiary.accountNo, style: GoogleFonts.manrope(
-                                            color: app.isDark() ? Colors.white : darkColor, fontSize: 14.sp, fontWeight: FontWeight.w600
+                                        Text(beneficiary.accountNo, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: GoogleFonts.inter(
+                                            color: light ? darkColor : darkColor[2], fontSize: 12, fontWeight: FontWeight.w600
                                         ))
                                       ],
                                     ),
@@ -262,28 +246,28 @@ class AirtimeState extends ConsumerState<AirtimeScreen> {
                           shrinkWrap: true,
                           physics: const NeverScrollableScrollPhysics(),
                           children: [
-                            Text("Enter recipient's phone number", style: GoogleFonts.manrope(
-                                color: app.isDark() ? darkColor[2] : darkColor, fontWeight: FontWeight.w600, fontSize: 16.sp
-                            )),
+                            const FieldLabel("Enter recipient's phone number"),
 
-                            Gap(1.h),
+                            Gap(1.5.h),
 
-                            TextFormField(
-                              textInputAction: TextInputAction.done,
-                              keyboardType: TextInputType.number,
-                              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                              autofocus: true,
-                              maxLength: 11,
-                              decoration: const InputDecoration(
-                                hintText: 'eg: 08038000000',
-                                counterText: '',
+                            FieldShell(
+                              child: TextFormField(
+                                textInputAction: TextInputAction.done,
+                                keyboardType: TextInputType.number,
+                                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                                autofocus: true,
+                                maxLength: 11,
+                                style: GoogleFonts.inter(
+                                    color: light ? darkColor : darkColor[2], fontSize: 15, fontWeight: FontWeight.w500
+                                ),
+                                decoration: serviceInputDecoration(context, hint: 'eg: 08038000000'),
+                                onChanged: (value) {
+                                  String phone = parsePhone(value.trim());
+                                  if ( phone.length == 11 ) {
+                                    AppDialog.openBottomSheet(context, height: 55,  "Select Network", SelectProviderWidget(providers: providers, onSelect: (ProviderDto network) => ref.read(paymentProvider.notifier).onRecipient(phone)));
+                                  }
+                                },
                               ),
-                              onChanged: (value) {
-                                String phone = parsePhone(value.trim());
-                                if ( phone.length == 11 ) {
-                                  AppDialog.openBottomSheet(context, height: 55,  "Select Network", SelectProviderWidget(providers: providers, onSelect: (ProviderDto network) => ref.read(paymentProvider.notifier).onRecipient(phone)));
-                                }
-                              },
                             ),
                           ],
                         ),
@@ -309,20 +293,20 @@ class AirtimeState extends ConsumerState<AirtimeScreen> {
                             ),
                           ),
                           key: const ValueKey('delete-recipient'),
-                          child: ListTile(
-                            title: Text(payment.recipient, overflow: TextOverflow.ellipsis, style: GoogleFonts.manrope(
-                                color: app.isDark() ? bgColour : darkColor, fontWeight: FontWeight.w600, fontSize: 16.sp
-                            )),
-                            shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10)
-                            ),
-                            tileColor: app.isDark() ? darkColor[9] : bgColour,
-                            subtitle: Text(payment.provider, style: GoogleFonts.manrope(
-                                height: 0, color: darkColor[4], fontWeight: FontWeight.w400, fontSize: 14.sp
-                            )),
-                            leading: CircleAvatar(
-                              backgroundColor: Colors.white,
-                              backgroundImage: AssetImage('assets/images/bills/${payment.provider.toLowerCase()}.webp'),
+                          child: FieldShell(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            child: ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              title: Text(payment.recipient, overflow: TextOverflow.ellipsis, style: GoogleFonts.inter(
+                                  color: light ? darkColor : darkColor[2], fontWeight: FontWeight.w600, fontSize: 15
+                              )),
+                              subtitle: Text(payment.provider, overflow: TextOverflow.ellipsis, style: GoogleFonts.inter(
+                                  height: 0, color: darkColor[light ? 5 : 4], fontWeight: FontWeight.w500, fontSize: 13
+                              )),
+                              leading: CircleAvatar(
+                                backgroundColor: Colors.white,
+                                backgroundImage: AssetImage('assets/images/bills/${payment.provider.toLowerCase()}.webp'),
+                              ),
                             ),
                           ),
                         ),
@@ -335,31 +319,28 @@ class AirtimeState extends ConsumerState<AirtimeScreen> {
 
                           Gap(3.h),
 
-                          Text("How much do you want to send?", style: GoogleFonts.manrope(
-                              color: app.isDark() ? darkColor[2] : darkColor, fontWeight: FontWeight.bold, fontSize: 16.sp
-                          )),
+                          const FieldLabel("How much do you want to send?"),
 
-                          Gap(1.h),
+                          Gap(1.5.h),
 
-                          TextFormField(
-                            controller: amountCtrl,
-                            textInputAction: TextInputAction.done,
-                            keyboardType: TextInputType.number,
-                            inputFormatters: <TextInputFormatter>[
-                              MoneyInputFormatter(),
-                            ],
-                            style: GoogleFonts.inter(
-                                fontSize: 23.sp, fontWeight: FontWeight.bold
+                          FieldShell(
+                            child: TextFormField(
+                              controller: amountCtrl,
+                              textInputAction: TextInputAction.done,
+                              keyboardType: TextInputType.number,
+                              inputFormatters: <TextInputFormatter>[
+                                MoneyInputFormatter(),
+                              ],
+                              style: GoogleFonts.inter(
+                                  color: light ? darkColor : darkColor[2], fontSize: 22, fontWeight: FontWeight.bold
+                              ),
+                              decoration: serviceInputDecoration(context, hint: '₦0.0'),
+                              onChanged: (String value) {
+                                if ( value.trim().isNotEmpty ) {
+                                  ref.read(paymentProvider.notifier).onAmount(double.parse(value.trim().replaceAll(RegExp(r"\D"), "")));
+                                }
+                              },
                             ),
-                            decoration: InputDecoration(
-                              hintText: '₦0.0',
-                              hintStyle: GoogleFonts.inter(),
-                            ),
-                            onChanged: (String value) {
-                              if ( value.trim().isNotEmpty ) {
-                                ref.read(paymentProvider.notifier).onAmount(double.parse(value.trim().replaceAll(RegExp(r"\D"), "")));
-                              }
-                            },
                           ),
                         ],
                       ),

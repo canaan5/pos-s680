@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:injectable/injectable.dart';
 import 'package:kashpay_pos/app/db/object_box.dart';
 import 'package:kashpay_pos/app/di/service_locator.dart';
@@ -21,6 +22,14 @@ late ObjectBox objectBox;
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Manrope/Inter/PublicSans are pre-bundled under assets/google_fonts/. Forbid
+  // the runtime HTTP fetch from fonts.gstatic.com: on the POS terminal it
+  // stalled and janked every screen's first paint (slow CPU + flaky network)
+  // and silently failed offline. With fetching off, google_fonts loads the
+  // bundled asset weights only.
+  GoogleFonts.config.allowRuntimeFetching = false;
+
   configureInjection(ENV.appDebug ? Environment.dev : Environment.prod);
   CustomLogs.setupLogging();
 

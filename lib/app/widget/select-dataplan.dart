@@ -149,10 +149,10 @@ class MyState extends ConsumerState<SelectDataPlans> {
           borderRadius: BorderRadius.circular(4),
         ),
         backgroundColor: category == selectedCategory ? primaryColour : bgColour,
-        label: Text(category, style: GoogleFonts.manrope(
+        label: Text(category, style: GoogleFonts.inter(
             fontSize: 14.sp,
             color: category == selectedCategory ? Colors.white : darkColor[3],
-            fontWeight: FontWeight.bold
+            fontWeight: FontWeight.w600
         ),
         ),
         onSelected: (bool value) => setState(() => selectedCategory = category),

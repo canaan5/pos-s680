@@ -22,12 +22,13 @@ import 'package:kashpay_pos/app/utils/app-dialog.dart';
 import 'package:kashpay_pos/app/utils/app.dart';
 import 'package:kashpay_pos/app/utils/asset.dart';
 import 'package:kashpay_pos/app/utils/money_input_formatter.dart';
+import 'package:kashpay_pos/app/widget/app-nav-bar.dart';
 import 'package:kashpay_pos/app/widget/beneficiaries.dart';
 import 'package:kashpay_pos/app/widget/button.dart';
-import 'package:kashpay_pos/app/widget/header.dart';
 import 'package:kashpay_pos/app/widget/save-beneficiary.dart';
 import 'package:kashpay_pos/app/widget/select-dataplan.dart';
 import 'package:kashpay_pos/app/widget/select-provider.dart';
+import 'package:kashpay_pos/app/widget/service-field.dart';
 import 'package:responsive_sizer/responsive_sizer.dart';
 import 'package:toastification/toastification.dart';
 
@@ -206,13 +207,14 @@ class CableTvState extends ConsumerState<CableTvScreen> {
   @override
   Widget build(BuildContext context) {
 
-    final app = ref.watch(appProvider.notifier);
+    final app = ref.watch(appProvider);
+    final light = app.theme == ThemeMode.light;
 
-    if ( app.isDark() ) {
-      AppUtil.setBarColor(colorType: 'dark');
+    if ( light ) {
+      AppUtil.setBarColor(colorType: 'white');
     }
     else {
-      AppUtil.setBarColor(colorType: 'light');
+      AppUtil.setBarColor(colorType: 'dark');
     }
 
     final payment = ref.watch(paymentProvider);
@@ -225,33 +227,22 @@ class CableTvState extends ConsumerState<CableTvScreen> {
     beneficiaries4.insert(0, BeneficiaryDto());
 
     return Scaffold(
+      backgroundColor: light ? Colors.white : darkColor,
       body: SafeArea(
-        child: Container(
+        child: SizedBox(
           width: 100.w,
           height: 100.h,
-          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 1.h),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.start,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
 
-              Gap(2.h),
-
-              GestureDetector(
-                  onTap: () => context.pop(),
-                  child: SvgPicture.asset(Asset.arrowLeft, color: app.isDark() ? bgColour : darkColor)
-              ),
-
-              Gap(2.h),
-
-              const MyHeader(title: 'TV Subscription', subTitle: 'Most reliable electricity purchase'),
-
+              const AppNavBar(title: 'Cable TV'),
 
               Expanded(
                 child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                   children: [
-
-                    Gap(4.h),
 
                     // Recipient selection
                     if ( newBeneficiary == false && beneficiaries.isNotEmpty && !validated )
@@ -261,11 +252,7 @@ class CableTvState extends ConsumerState<CableTvScreen> {
                         children: [
                           Row(
                             children: [
-                              Expanded(
-                                  child: Text('Recipient', style: GoogleFonts.manrope(
-                                      color: app.isDark() ? bgColour : darkColor, fontWeight: FontWeight.w600, fontSize: 16.sp
-                                  ))
-                              ),
+                              const Expanded(child: FieldLabel('Recipient')),
 
                               GestureDetector(
                                 onTap: () => AppDialog.openBottomSheet(context, "Beneficiaries", BeneficiariesWidget(service: payment.service, beneficiaries: beneficiaries, onSelect: (int index) {
@@ -289,14 +276,14 @@ class CableTvState extends ConsumerState<CableTvScreen> {
 
                                 })
                                 ),
-                                child: Text('See all', style: GoogleFonts.manrope(
-                                    color: app.isDark() ? secondaryColour : primaryColour, fontSize: 15.sp
+                                child: Text('See all', style: GoogleFonts.inter(
+                                    color: light ? primaryColour : secondaryColour, fontSize: 13, fontWeight: FontWeight.w600
                                 )),
                               )
                             ],
                           ),
 
-                          Gap(1.h),
+                          Gap(2.h),
 
                           SizedBox(
                             width: 100.w,
@@ -321,7 +308,7 @@ class CableTvState extends ConsumerState<CableTvScreen> {
                                           child: SizedBox(
                                             width: 14.w, height: 14.w,
                                             child: CircleAvatar(
-                                              backgroundColor: Colors.white,
+                                              backgroundColor: light ? Colors.white : darkColor[9],
                                               child: Center(
                                                 child: SvgPicture.asset(Asset.plus),
                                               ),
@@ -331,8 +318,8 @@ class CableTvState extends ConsumerState<CableTvScreen> {
 
                                         Gap(1.h),
 
-                                        Text('Add New', style: GoogleFonts.manrope(
-                                            color: darkColor[2], fontSize: 14.sp, fontWeight: FontWeight.w600
+                                        Text('Add New', style: GoogleFonts.inter(
+                                            color: darkColor[light ? 6 : 3], fontSize: 12, fontWeight: FontWeight.w600
                                         ))
                                       ],
                                     ),
@@ -376,8 +363,8 @@ class CableTvState extends ConsumerState<CableTvScreen> {
 
                                       Gap(1.h),
 
-                                      Text(beneficiary.recipient, style: GoogleFonts.manrope(
-                                          color: app.isDark() ? bgColour : darkColor, fontSize: 14.sp, fontWeight: FontWeight.w600
+                                      Text(beneficiary.recipient, style: GoogleFonts.inter(
+                                          color: light ? darkColor : darkColor[2], fontSize: 12, fontWeight: FontWeight.w600
                                       ))
                                     ],
                                   ),
@@ -397,26 +384,26 @@ class CableTvState extends ConsumerState<CableTvScreen> {
 
                           Gap(2.h),
 
-                          Text("Enter recipient's DeviceId/Decoder/IUC", style: GoogleFonts.manrope(
-                              color: app.isDark() ? bgColour : darkColor, fontWeight: FontWeight.w600, fontSize: 16.sp
-                          )),
+                          const FieldLabel("Enter recipient's DeviceId/Decoder/IUC"),
 
-                          Gap(1.h),
+                          Gap(1.5.h),
 
-                          TextFormField(
-                            controller: recipientCtrl,
-                            textInputAction: TextInputAction.done,
-                            keyboardType: TextInputType.number,
-                            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                            maxLength: 11,
-                            decoration: const InputDecoration(
-                              hintText: 'DeviceId/Decoder/IUC',
-                              counterText: '',
+                          FieldShell(
+                            child: TextFormField(
+                              controller: recipientCtrl,
+                              textInputAction: TextInputAction.done,
+                              keyboardType: TextInputType.number,
+                              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                              maxLength: 11,
+                              style: GoogleFonts.inter(
+                                  color: light ? darkColor : darkColor[2], fontSize: 15, fontWeight: FontWeight.w500
+                              ),
+                              decoration: serviceInputDecoration(context, hint: 'DeviceId/Decoder/IUC'),
+                              onFieldSubmitted: (val) {
+                                ref.read(paymentProvider.notifier).onRecipient(val);
+                                validate();
+                              },
                             ),
-                            onFieldSubmitted: (val) {
-                              ref.read(paymentProvider.notifier).onRecipient(val);
-                              validate();
-                            },
                           ),
                         ],
                       ),
@@ -424,62 +411,44 @@ class CableTvState extends ConsumerState<CableTvScreen> {
 
                     // recipient card
                     if ( validated )
-                      ListTile(
-                        title: Text(payment.name, overflow: TextOverflow.ellipsis, style: GoogleFonts.manrope(
-                            color: app.isDark() ? darkColor[2] : darkColor, fontWeight: FontWeight.w600, fontSize: 16.sp
-                        )),
-                        tileColor: app.isDark() ? darkColor[9] : bgColour,
-                        subtitle: Text('${payment.recipient}: ${payment.package['name']}', style: GoogleFonts.manrope(
-                            height: 0, color: darkColor[4], fontWeight: FontWeight.w400, fontSize: 14.sp
-                        )),
-                        leading: CircleAvatar(
-                          backgroundColor: Colors.white,
-                          child: ClipOval(
-                            child: Image.asset('assets/images/bills/${payment.provider.toLowerCase()}.webp'),
-                          ),
-                        )
+                      FieldShell(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        child: ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(payment.name, overflow: TextOverflow.ellipsis, style: GoogleFonts.inter(
+                              color: light ? darkColor : darkColor[2], fontWeight: FontWeight.w600, fontSize: 15
+                          )),
+                          subtitle: Text('${payment.recipient}: ${payment.package['name']}', overflow: TextOverflow.ellipsis, style: GoogleFonts.inter(
+                              height: 0, color: darkColor[light ? 5 : 4], fontWeight: FontWeight.w500, fontSize: 13
+                          )),
+                          leading: CircleAvatar(
+                            backgroundColor: Colors.white,
+                            child: ClipOval(
+                              child: Image.asset('assets/images/bills/${payment.provider.toLowerCase()}.webp'),
+                            ),
+                          )
+                        ),
                       ),
 
 
                     if ( payment.package.isEmpty)
                       Padding(
                         padding: EdgeInsets.symmetric(vertical: 3.h),
-                        child: InkWell(
+                        child: FieldShell(
                           onTap: () => AppDialog.openBottomSheet(context, height: 50, "Select Provider", SelectProviderWidget(providers: providers, onSelect: (provider) => _packages(provider.id))),
-                          child: Card(
-                            margin: const EdgeInsets.all(0),
-                            color: app.isDark() ? darkColor[9] : Colors.white,
-                            elevation: .1,
-                            shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(15)
-                            ),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                              child: DottedBorder(
-                                color: app.isDark() ? secondaryColour : darkColor[2] as Color,
-                                borderType: BorderType.RRect,
-                                radius: const Radius.circular(12),
-                                padding: const EdgeInsets.all(10),
-                                stackFit: StackFit.passthrough,
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.center,
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Gap(1.h),
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              SvgPicture.asset(Asset.plus),
 
-                                    SvgPicture.asset(Asset.plus),
+                              const Gap(10),
 
-                                    Gap(1.h),
-
-                                    Text('Select Provider', style: GoogleFonts.manrope(
-                                        fontSize: 15.sp, color: app.isDark() ? darkColor[4] : darkColor[6], fontWeight: FontWeight.bold
-                                    )),
-
-                                    Gap(1.h),
-                                  ],
-                                ),
-                              ),
-                            ),
+                              Text('Select Provider', style: GoogleFonts.inter(
+                                  fontSize: 15, color: light ? darkColor[6] : darkColor[4], fontWeight: FontWeight.bold
+                              )),
+                            ],
                           ),
                         ),
                       ),
@@ -492,36 +461,31 @@ class CableTvState extends ConsumerState<CableTvScreen> {
 
                         Gap(3.h),
 
-                        Text("How much do you want to send?", style: GoogleFonts.manrope(
-                            color: app.isDark() ? bgColour : darkColor, fontWeight: FontWeight.bold, fontSize: 16.sp
-                        )),
+                        const FieldLabel("How much do you want to send?"),
 
-                        Gap(1.h),
+                        Gap(1.5.h),
 
-                        TextFormField(
-                          controller: amountCtrl,
-                          textInputAction: TextInputAction.done,
-                          keyboardType: TextInputType.number,
-                          inputFormatters: <TextInputFormatter>[
-                            MoneyInputFormatter(),
-                          ],
-                          style: GoogleFonts.inter(
-                              fontSize: 23.sp, fontWeight: FontWeight.bold
-                          ),
-                          decoration: InputDecoration(
-                            hintText: '₦0.0',
-                            hintStyle: GoogleFonts.inter(
-                                color: darkColor[2]
+                        FieldShell(
+                          child: TextFormField(
+                            controller: amountCtrl,
+                            textInputAction: TextInputAction.done,
+                            keyboardType: TextInputType.number,
+                            inputFormatters: <TextInputFormatter>[
+                              MoneyInputFormatter(),
+                            ],
+                            style: GoogleFonts.inter(
+                                color: light ? darkColor : darkColor[2], fontSize: 22, fontWeight: FontWeight.bold
                             ),
+                            decoration: serviceInputDecoration(context, hint: '₦0.0'),
+                            onChanged: (String value) {
+                              if ( value.trim().isNotEmpty ) {
+                                ref.read(paymentProvider.notifier).onAmount(double.parse(value.trim().replaceAll(RegExp(r"\D"), "")));
+                              }
+                            },
+                            onFieldSubmitted: (val) {
+                              validate();
+                            },
                           ),
-                          onChanged: (String value) {
-                            if ( value.trim().isNotEmpty ) {
-                              ref.read(paymentProvider.notifier).onAmount(double.parse(value.trim().replaceAll(RegExp(r"\D"), "")));
-                            }
-                          },
-                          onFieldSubmitted: (val) {
-                            validate();
-                          },
                         ),
                       ],
                     ),

@@ -21,11 +21,12 @@ import 'package:kashpay_pos/app/utils/app-dialog.dart';
 import 'package:kashpay_pos/app/utils/app.dart';
 import 'package:kashpay_pos/app/utils/asset.dart';
 import 'package:kashpay_pos/app/utils/money_input_formatter.dart';
+import 'package:kashpay_pos/app/widget/app-nav-bar.dart';
 import 'package:kashpay_pos/app/widget/beneficiaries.dart';
 import 'package:kashpay_pos/app/widget/button.dart';
-import 'package:kashpay_pos/app/widget/header.dart';
 import 'package:kashpay_pos/app/widget/save-beneficiary.dart';
 import 'package:kashpay_pos/app/widget/select-power-provider.dart';
+import 'package:kashpay_pos/app/widget/service-field.dart';
 import 'package:responsive_sizer/responsive_sizer.dart';
 import 'package:toastification/toastification.dart';
 
@@ -190,85 +191,44 @@ class ElectricityState extends ConsumerState<ElectricityScreen> {
   @override
   Widget build(BuildContext context) {
 
-    final app = ref.watch(appProvider.notifier);
+    final app = ref.watch(appProvider);
+    final light = app.theme == ThemeMode.light;
 
-    if ( app.isDark() ) {
-      AppUtil.setBarColor(colorType: 'dark');
+    if ( light ) {
+      AppUtil.setBarColor(colorType: 'white');
     }
     else {
-      AppUtil.setBarColor(colorType: 'light');
+      AppUtil.setBarColor(colorType: 'dark');
     }
 
     final payment = ref.watch(paymentProvider);
 
     return Scaffold(
+      backgroundColor: light ? Colors.white : darkColor,
       body: SafeArea(
-        child: Container(
+        child: SizedBox(
           width: 100.w,
           height: 100.h,
-          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 1.h),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.start,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
 
-              Gap(2.h),
-
-              GestureDetector(
-                  onTap: () => context.pop(),
-                  child: SvgPicture.asset(Asset.arrowLeft, color: app.isDark() ? bgColour : darkColor)
-              ),
-
-              Gap(2.h),
-
-              const MyHeader(title: 'Electricity', subTitle: 'Most reliable electricity purchase'),
+              const AppNavBar(title: 'Electricity'),
 
               Expanded(
                 child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                   children: [
 
-                    Gap(4.h),
-
+                    // Meter type
                     Container(
-                      padding: const EdgeInsets.all(2),
-                      margin: EdgeInsets.only(bottom: 3.h),
-                      decoration: BoxDecoration(
-                          color: app.isDark() ? darkColor[9] : bgColour2,
-                          borderRadius: BorderRadius.circular(8)
-                      ),
+                      margin: EdgeInsets.only(bottom: 2.h),
                       child: Row(
                         children: [
-                          Expanded(
-                            child: InkWell(
-                              onTap: () => ref.read(paymentProvider.notifier).onType('PREPAID'),
-                              child: Container(
-                                padding: const EdgeInsets.all(8),
-                                decoration: BoxDecoration(
-                                    color: payment.type == 'PREPAID' ? app.isDark() ? secondaryColour : Colors.white : app.isDark() ? darkColor : bgColour2,
-                                    borderRadius: BorderRadius.circular(8)
-                                ),
-                                child: Center(child: Text('PREPAID', style: GoogleFonts.manrope(
-                                    fontSize: 15.sp, color: payment.type == 'PREPAID' ? darkColor : darkColor[4], fontWeight: payment.type == 'PREPAID' ? FontWeight.bold : FontWeight.w600
-                                ))),
-                              ),
-                            ),
-                          ),
-
-                          Expanded(
-                            child: InkWell(
-                              onTap: () => ref.read(paymentProvider.notifier).onType('POSTPAID'),
-                              child: Container(
-                                padding: const EdgeInsets.all(8),
-                                decoration: BoxDecoration(
-                                    color: payment.type == 'POSTPAID' ? (app.isDark() ? secondaryColour : Colors.white) : app.isDark() ? darkColor : bgColour2,
-                                    borderRadius: BorderRadius.circular(8)
-                                ),
-                                child: Center(child: Text('POSTPAID', style: GoogleFonts.manrope(
-                                    fontSize: 15.sp, color: payment.type == 'POSTPAID' ? darkColor : darkColor[4], fontWeight: payment.type == 'POSTPAID' ? FontWeight.bold : FontWeight.normal
-                                ))),
-                              ),
-                            ),
-                          )
+                          _meterChip('PREPAID', payment.type == 'PREPAID', () => ref.read(paymentProvider.notifier).onType('PREPAID'), light),
+                          const SizedBox(width: 10),
+                          _meterChip('POSTPAID', payment.type == 'POSTPAID', () => ref.read(paymentProvider.notifier).onType('POSTPAID'), light),
                         ],
                       ),
                     ),
@@ -281,11 +241,7 @@ class ElectricityState extends ConsumerState<ElectricityScreen> {
                         children: [
                           Row(
                             children: [
-                              Expanded(
-                                  child: Text('Recipient', style: GoogleFonts.manrope(
-                                      color: app.isDark() ? bgColour : darkColor, fontWeight: FontWeight.w600, fontSize: 16.sp
-                                  ))
-                              ),
+                              const Expanded(child: FieldLabel('Recipient')),
 
                               GestureDetector(
                                 onTap: () => AppDialog.openBottomSheet(context, "Beneficiaries", BeneficiariesWidget(service: payment.service, beneficiaries: beneficiaries, onSelect: (int index) {
@@ -303,14 +259,14 @@ class ElectricityState extends ConsumerState<ElectricityScreen> {
 
                                 })
                                 ),
-                                child: Text('See all', style: GoogleFonts.manrope(
-                                    color: app.isDark() ? secondaryColour : primaryColour, fontSize: 15.sp
+                                child: Text('See all', style: GoogleFonts.inter(
+                                    color: light ? primaryColour : secondaryColour, fontSize: 13, fontWeight: FontWeight.w600
                                 )),
                               )
                             ],
                           ),
 
-                          Gap(1.h),
+                          Gap(2.h),
 
                           SizedBox(
                             width: 100.w,
@@ -335,7 +291,7 @@ class ElectricityState extends ConsumerState<ElectricityScreen> {
                                           child: SizedBox(
                                             width: 14.w, height: 14.w,
                                             child: CircleAvatar(
-                                              backgroundColor: Colors.white,
+                                              backgroundColor: light ? Colors.white : darkColor[9],
                                               child: Center(
                                                 child: SvgPicture.asset(Asset.plus),
                                               ),
@@ -345,8 +301,8 @@ class ElectricityState extends ConsumerState<ElectricityScreen> {
 
                                         Gap(1.h),
 
-                                        Text('Add New', style: GoogleFonts.manrope(
-                                            color: darkColor[2], fontSize: 14.sp, fontWeight: FontWeight.w600
+                                        Text('Add New', style: GoogleFonts.inter(
+                                            color: darkColor[light ? 6 : 3], fontSize: 12, fontWeight: FontWeight.w600
                                         ))
                                       ],
                                     ),
@@ -379,8 +335,8 @@ class ElectricityState extends ConsumerState<ElectricityScreen> {
 
                                       Gap(1.h),
 
-                                      Text(beneficiary.accountNo, style: GoogleFonts.manrope(
-                                          color: app.isDark() ? bgColour : darkColor, fontSize: 14.sp, fontWeight: FontWeight.w600
+                                      Text(beneficiary.accountNo, style: GoogleFonts.inter(
+                                          color: light ? darkColor : darkColor[2], fontSize: 12, fontWeight: FontWeight.w600
                                       ))
                                     ],
                                   ),
@@ -392,41 +348,20 @@ class ElectricityState extends ConsumerState<ElectricityScreen> {
                       ),
 
                     if ( payment.package.isEmpty && !isBeneficiary)
-                      InkWell(
-                        onTap: () => AppDialog.openBottomSheet(context, "Select Provider", SelectPowerProvider(providers: providers)),
-                        child: Card(
-                          margin: const EdgeInsets.all(0),
-                          color: app.isDark() ? darkColor[9] : Colors.white,
-                          elevation: .1,
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(15)
-                          ),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                            child: DottedBorder(
-                              color: app.isDark() ? primaryColour : darkColor[2] as Color,
-                              borderType: BorderType.RRect,
-                              radius: const Radius.circular(12),
-                              padding: const EdgeInsets.all(10),
-                              stackFit: StackFit.passthrough,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.center,
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Gap(1.h),
-
-                                  SvgPicture.asset(Asset.plus),
-
-                                  Gap(1.h),
-
-                                  Text('Select Provider', style: GoogleFonts.manrope(
-                                      fontSize: 15.sp, color: app.isDark() ? darkColor[4] : darkColor[6], fontWeight: FontWeight.bold
-                                  )),
-
-                                  Gap(1.h),
-                                ],
+                      Padding(
+                        padding: EdgeInsets.only(bottom: 1.h),
+                        child: FieldShell(
+                          onTap: () => AppDialog.openBottomSheet(context, "Select Provider", SelectPowerProvider(providers: providers)),
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text('Select Provider', style: GoogleFonts.inter(
+                                    fontSize: 15, color: light ? darkColor : darkColor[2], fontWeight: FontWeight.w500
+                                )),
                               ),
-                            ),
+                              Icon(Icons.chevron_right, color: light ? darkColor[5] : darkColor[4]),
+                            ],
                           ),
                         ),
                       ),
@@ -441,25 +376,25 @@ class ElectricityState extends ConsumerState<ElectricityScreen> {
 
                           Gap(2.h),
 
-                          Text("Enter recipient's Meter/Account number", style: GoogleFonts.manrope(
-                              color: app.isDark() ? darkColor[2] : darkColor, fontWeight: FontWeight.w600, fontSize: 16.sp
-                          )),
+                          const FieldLabel("Enter recipient's Meter/Account number"),
 
-                          Gap(1.h),
+                          Gap(1.5.h),
 
-                          TextFormField(
-                            controller: recipientCtrl,
-                            textInputAction: TextInputAction.done,
-                            keyboardType: TextInputType.number,
-                            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                            decoration: const InputDecoration(
-                              hintText: 'Meter/Account number',
-                              counterText: '',
+                          FieldShell(
+                            child: TextFormField(
+                              controller: recipientCtrl,
+                              textInputAction: TextInputAction.done,
+                              keyboardType: TextInputType.number,
+                              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                              style: GoogleFonts.inter(
+                                  color: light ? darkColor : darkColor[2], fontSize: 15, fontWeight: FontWeight.w500
+                              ),
+                              decoration: serviceInputDecoration(context, hint: 'Meter/Account number'),
+                              onChanged: (val) {
+                                ref.read(paymentProvider.notifier).onRecipient(val);
+
+                              },
                             ),
-                            onChanged: (val) {
-                              ref.read(paymentProvider.notifier).onRecipient(val);
-
-                            },
                           ),
                         ],
                       ),
@@ -467,17 +402,20 @@ class ElectricityState extends ConsumerState<ElectricityScreen> {
 
                     // recipient card
                     if ( validated || payment.name.isNotEmpty )
-                      ListTile(
-                        title: Text(payment.name, overflow: TextOverflow.ellipsis, style: GoogleFonts.manrope(
-                            color: app.isDark() ? bgColour : darkColor, fontWeight: FontWeight.w600, fontSize: 16.sp
-                        )),
-                        tileColor: app.isDark() ? primaryColour[9] : bgColour,
-                        subtitle: Text(payment.address, style: GoogleFonts.manrope(
-                            height: 0, color: darkColor[4], fontWeight: FontWeight.w400, fontSize: 14.sp
-                        )),
-                        trailing: Text(payment.provider, overflow: TextOverflow.ellipsis, style: GoogleFonts.inter(
-                            color: app.isDark() ? darkColor[3] : darkColor, fontWeight: FontWeight.w600, fontSize: 14.sp
-                        )),
+                      FieldShell(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        child: ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(payment.name, overflow: TextOverflow.ellipsis, style: GoogleFonts.inter(
+                              color: light ? darkColor : darkColor[2], fontWeight: FontWeight.w600, fontSize: 15
+                          )),
+                          subtitle: Text(payment.address, style: GoogleFonts.inter(
+                              height: 0, color: darkColor[light ? 5 : 4], fontWeight: FontWeight.w500, fontSize: 13
+                          )),
+                          trailing: Text(payment.provider, overflow: TextOverflow.ellipsis, style: GoogleFonts.inter(
+                              color: light ? darkColor : darkColor[2], fontWeight: FontWeight.w600, fontSize: 13
+                          )),
+                        ),
                       ),
 
 
@@ -491,36 +429,31 @@ class ElectricityState extends ConsumerState<ElectricityScreen> {
 
                         Gap(3.h),
 
-                        Text("How much do you want to send?", style: GoogleFonts.manrope(
-                            color: app.isDark() ? darkColor[2] : darkColor, fontWeight: FontWeight.bold, fontSize: 16.sp
-                        )),
+                        const FieldLabel("How much do you want to send?"),
 
-                        Gap(1.h),
+                        Gap(1.5.h),
 
-                        TextFormField(
-                          controller: amountCtrl,
-                          textInputAction: TextInputAction.done,
-                          keyboardType: TextInputType.number,
-                          inputFormatters: <TextInputFormatter>[
-                            MoneyInputFormatter(),
-                          ],
-                          style: GoogleFonts.inter(
-                              fontSize: 23.sp, fontWeight: FontWeight.bold
-                          ),
-                          decoration: InputDecoration(
-                            hintText: '₦0.0',
-                            hintStyle: GoogleFonts.inter(
-                                color: darkColor[2]
+                        FieldShell(
+                          child: TextFormField(
+                            controller: amountCtrl,
+                            textInputAction: TextInputAction.done,
+                            keyboardType: TextInputType.number,
+                            inputFormatters: <TextInputFormatter>[
+                              MoneyInputFormatter(),
+                            ],
+                            style: GoogleFonts.inter(
+                                color: light ? darkColor : darkColor[2], fontSize: 22, fontWeight: FontWeight.bold
                             ),
+                            decoration: serviceInputDecoration(context, hint: '₦0.0'),
+                            onChanged: (String value) {
+                              if ( value.trim().isNotEmpty ) {
+                                ref.read(paymentProvider.notifier).onAmount(double.parse(value.trim().replaceAll(RegExp(r"\D"), "")));
+                              }
+                            },
+                            onFieldSubmitted: (val) {
+                              validate();
+                            },
                           ),
-                          onChanged: (String value) {
-                            if ( value.trim().isNotEmpty ) {
-                              ref.read(paymentProvider.notifier).onAmount(double.parse(value.trim().replaceAll(RegExp(r"\D"), "")));
-                            }
-                          },
-                          onFieldSubmitted: (val) {
-                            validate();
-                          },
                         ),
                       ],
                     ),
@@ -574,6 +507,41 @@ class ElectricityState extends ConsumerState<ElectricityScreen> {
                 ),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _meterChip(String label, bool selected, VoidCallback onTap, bool light) {
+    return Expanded(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          height: 52,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: selected
+                ? primaryColour
+                : (light ? const Color(0xFFF1F1F1) : darkColor[9]),
+            borderRadius: BorderRadius.circular(12),
+            border: selected
+                ? null
+                : Border.all(
+                    color: (light ? const Color(0xFFE6E6E6) : darkColor[8]) as Color,
+                    width: 1,
+                  ),
+          ),
+          child: Text(
+            label,
+            style: GoogleFonts.inter(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: selected
+                  ? Colors.white
+                  : (light ? const Color(0xFF555555) : darkColor[4]),
+            ),
           ),
         ),
       ),
