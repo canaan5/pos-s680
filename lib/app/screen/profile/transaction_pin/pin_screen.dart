@@ -1,10 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
-import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:responsive_sizer/responsive_sizer.dart';
 
 import '../../../provider/app.dart';
 import '../../../provider/user.dart';
@@ -12,6 +8,7 @@ import '../../../utils/app-colors.dart';
 import '../../../utils/app.dart';
 import '../../../utils/asset.dart';
 import '../../../widget/app-nav-bar.dart';
+import '../../../widget/menu-tile.dart';
 
 
 class PinScreen extends ConsumerStatefulWidget {
@@ -22,79 +19,46 @@ class PinScreen extends ConsumerStatefulWidget {
 }
 
 class PinScreenState extends ConsumerState<PinScreen> {
-
-
   @override
   Widget build(BuildContext context) {
+    final isDark = ref.watch(appProvider.notifier).isDark();
 
-    final app = ref.read(appProvider.notifier);
-
-    if ( app.isDark() ) {
-      AppUtil.setBarColor(colorType: 'dark');
-    }
-    else {
-      AppUtil.setBarColor(colorType: 'light');
-    }
+    AppUtil.setBarColor(colorType: isDark ? 'dark' : 'light');
 
     return Scaffold(
+      backgroundColor: isDark ? darkColor : const Color(0xFFF2F2F2),
       body: SafeArea(
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.start,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-
-            const AppNavBar(title: 'Transaction Pin'),
-
-            Gap(2.h),
-
+            const AppNavBar(title: 'Transaction PIN'),
             Expanded(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
-                  child: ListView(
-                    children: [
-                      _customRow(Asset.key, 'Change Pin', '/pin/change-pin'),
-                    ],
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                children: [
+                  Container(
+                    decoration: BoxDecoration(
+                      color: isDark ? darkColor[9] : Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: MenuTile(
+                      icon: Asset.key,
+                      iconColor: primaryColour,
+                      title: 'Change PIN',
+                      description: 'Update your 4-digit transaction PIN',
+                      onTap: () {
+                        ref.read(userProvider.notifier).onPinScreen('changePin');
+                        context.push('/pin/change-pin');
+                      },
+                    ),
                   ),
-                )
+                ],
+              ),
             ),
           ],
         ),
       ),
     );
   }
-
-  Widget _customRow(String icon, title, page){
-    final app = ref.watch(appProvider);
-    return GestureDetector(
-      onTap: () => {
-        ref.watch(userProvider.notifier).onPinScreen('changePin'),
-        context.push(page)
-      },
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(15),
-          color: app.theme == ThemeMode.light ? bgColour : darkColor[9],
-        ),
-        padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 3.h),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Row(
-              children: [
-                SvgPicture.asset(icon, color: blueColour,),
-
-                Gap(2.h),
-
-                Text(title, style: GoogleFonts.manrope(
-                    fontSize: 16.sp, fontWeight: FontWeight.w600
-                ),)
-              ],
-            ),
-            SvgPicture.asset(Asset.right, width: 18, color: darkColor[4])
-          ],
-        ),
-      ),
-    );
-  }
-
 }

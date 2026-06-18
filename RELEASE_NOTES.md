@@ -37,6 +37,27 @@ Cashout, so the whole app reads as one brand.
   identical. Styling only — all payment logic, validation and navigation are
   unchanged.
 
+### 🧭 Home, profile & navigation refresh
+
+- **Full-screen "All Services" page** replaces the half-height grid bottom-sheet
+  that the home "More" / "Pay Bills" buttons used to open. Each service is now a
+  full-width row with a tinted icon, title and a one-line description (e.g.
+  *Cashout — Withdraw cash with a card*), giving operators larger, clearer touch
+  targets.
+- **Home top-right is now a Print Manager shortcut.** POS terminals don't
+  surface notifications, so the notification bell and its empty placeholder page
+  were removed; the header icon now opens the Print Manager (EOD/EOW/EOM reports)
+  in one tap.
+- **Profile, Personal Details, Transaction PIN and Change PIN screens
+  rebranded** to the Cashbridge design language — Inter/ClashDisplay typography,
+  white cards on the neutral background, brand-tinted icons and full light/dark
+  theming. The profile menu rows now carry short descriptions, Personal Details
+  shows clean label/value rows (with copy-to-clipboard on the account number),
+  and the off-brand blue/Manrope styling on the PIN flow is gone.
+- **New shared `MenuTile` widget** backs the services list, the profile menu and
+  the transaction-pin menu so every "list of choices" in the app reads the same
+  way. Styling/navigation only — no behavioural changes.
+
 ---
 
 ## 1.0.3 (build 3) — 17 June 2026

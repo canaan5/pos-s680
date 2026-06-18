@@ -8,13 +8,13 @@ import 'package:kashpay_pos/app/screen/history.dart';
 import 'package:kashpay_pos/app/screen/landing.dart';
 import 'package:kashpay_pos/app/screen/loader.dart';
 import 'package:kashpay_pos/app/screen/nav.dart';
-import 'package:kashpay_pos/app/screen/notification.dart';
 import 'package:kashpay_pos/app/screen/print-manager.dart';
 import 'package:kashpay_pos/app/screen/profile/transaction_pin/change-pin.dart';
 import 'package:kashpay_pos/app/screen/profile/personal_details.dart';
 import 'package:kashpay_pos/app/screen/profile/profile.dart';
 import 'package:kashpay_pos/app/screen/profile/transaction_pin/pin_screen.dart';
 import 'package:kashpay_pos/app/screen/service/airtime.dart';
+import 'package:kashpay_pos/app/screen/service/all-services.dart';
 import 'package:kashpay_pos/app/screen/service/betting.dart';
 import 'package:kashpay_pos/app/screen/service/cable-tv.dart';
 import 'package:kashpay_pos/app/screen/service/cashout.dart';
@@ -41,7 +41,6 @@ final GoRouter router = GoRouter(routes: [
   GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
   GoRoute(path: '/enable-biometry', builder: (context, state) => const EnableBiometryScreen()),
 
-  GoRoute(path: '/notification', builder: (context, state) => const NotificationScreen()),
   GoRoute(path: '/history', builder: (context, state) => const HistoryScreen()),
 
   // Mandatory OTA update gate. Reached when a build is force-updated (backend
@@ -63,6 +62,7 @@ final GoRouter router = GoRouter(routes: [
   GoRoute(path: '/profile/personal_details', builder: (context, state) => const PersonalDetailsScreen()),
 
   // Services
+  GoRoute(path: '/services', builder: (context, state) => const AllServicesScreen()),
   GoRoute(path: '/airtime', builder: (context, state) => const AirtimeScreen()),
   GoRoute(path: '/data', builder: (context, state) => const InternetDataScreen()),
   GoRoute(path: '/cable-tv', builder: (context, state) => const CableTvScreen()),

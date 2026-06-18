@@ -22,6 +22,7 @@ import 'package:kashpay_pos/app/utils/app-dialog.dart';
 import 'package:kashpay_pos/app/utils/app.dart';
 import 'package:kashpay_pos/app/utils/asset.dart';
 import 'package:kashpay_pos/app/widget/app-nav-bar.dart';
+import 'package:kashpay_pos/app/widget/menu-tile.dart';
 import 'package:kashpay_pos/app/service/update_service.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:change_case/change_case.dart';
@@ -530,20 +531,23 @@ class _ProfileMenuSection extends ConsumerWidget {
           Gap(1.h),
           _buildMenuItem(
             title: "Print Manager",
+            description: "Daily, weekly & monthly reports",
             icon: Asset.printer,
-            iconColor: primaryColour[5] ?? primaryColour,
+            iconColor: primaryColour,
             onTap: () => context.push('/print-manager'),
           ),
           _buildDivider(),
           _buildMenuItem(
             title: "Personal Details",
+            description: "Your account information",
             icon: Asset.profile,
-            iconColor: primaryColour[5] ?? primaryColour,
+            iconColor: tertiaryColour,
             onTap: () => context.push('/profile/personal_details'),
           ),
           _buildDivider(),
           _buildMenuItem(
-            title: "Transaction pin",
+            title: "Transaction PIN",
+            description: "Change your transaction PIN",
             icon: Asset.lock,
             iconColor: errorColour,
             onTap: () => context.push('/pin'),
@@ -553,15 +557,17 @@ class _ProfileMenuSection extends ConsumerWidget {
           _buildDivider(),
           _buildMenuItem(
             title: "Send us a mail",
+            description: "Reach Cashbridge support",
             icon: Asset.sms,
-            iconColor: tertiaryColour,
+            iconColor: secondaryColour[7] ?? secondaryColour,
             onTap: () => launchUrlString('mailto:${ProfileConstants.supportEmail}'),
           ),
           _buildDivider(),
           _buildMenuItem(
             title: "App Update",
+            description: "Check for the latest version",
             icon: Asset.search,
-            iconColor: tertiaryColour,
+            iconColor: successColour,
             onTap: onAppUpdate,
           ),
           Gap(2.h),
@@ -574,22 +580,16 @@ class _ProfileMenuSection extends ConsumerWidget {
 
   Widget _buildMenuItem({
     required String title,
+    String? description,
     required String icon,
     required Color iconColor,
     required VoidCallback onTap,
   }) {
-    return ListTile(
-      title: Text(title, style: titleStyle),
-      trailing: SvgPicture.asset(
-        Asset.right,
-        width: 18,
-        colorFilter: ColorFilter.mode(darkColor[4] ?? darkColor, BlendMode.srcIn),
-      ),
-      leading: SvgPicture.asset(
-        icon,
-        width: ProfileConstants.iconSize.w,
-        colorFilter: ColorFilter.mode(iconColor, BlendMode.srcIn),
-      ),
+    return MenuTile(
+      icon: icon,
+      iconColor: iconColor,
+      title: title,
+      description: description,
       onTap: onTap,
     );
   }

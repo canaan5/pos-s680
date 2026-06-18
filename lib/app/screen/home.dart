@@ -15,7 +15,6 @@ import 'package:kashpay_pos/app/utils/app-colors.dart';
 import 'package:kashpay_pos/app/utils/app-dialog.dart';
 import 'package:kashpay_pos/app/utils/app.dart';
 import 'package:kashpay_pos/app/utils/asset.dart';
-import 'package:kashpay_pos/app/widget/services.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:toastification/toastification.dart';
 
@@ -274,11 +273,13 @@ class HomeState extends ConsumerState<HomeScreen>
             ),
           ),
           const Spacer(),
+          // POS terminals don't surface notifications; the top-right action is
+          // a one-tap shortcut to the Print Manager (EOD/EOW/EOM reports).
           GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: () => context.push('/notification'),
+            onTap: () => context.push('/print-manager'),
             child: SvgPicture.asset(
-              Asset.notification,
+              Asset.printer,
               width: 26,
               height: 26,
               colorFilter: const ColorFilter.mode(
@@ -850,12 +851,8 @@ class HomeState extends ConsumerState<HomeScreen>
   }
 
   void _openServicesSheet() {
-    AppDialog.openBottomSheet(
-      context,
-      'All Services',
-      const ServicesWidget(),
-      height: 50,
-    );
+    // Opens the full-screen All Services list (replaces the old grid sheet).
+    context.push('/services');
   }
 
   void _copyAccount(String accountNumber) {
@@ -872,5 +869,4 @@ class HomeState extends ConsumerState<HomeScreen>
   void dispose() {
     super.dispose();
   }
-
 }

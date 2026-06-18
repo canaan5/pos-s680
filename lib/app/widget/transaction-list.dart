@@ -136,7 +136,7 @@ class TransactionListState extends ConsumerState<TransactionList> {
           }
         },
         firstPageNoItemsBuilder: (ctx) => Center(
-          child: Text('There is not transaction to display\npull to refresh', textAlign: TextAlign.center, style: GoogleFonts.manrope(color: darkColor[4])),
+          child: Text('No transactions to display\nPull down to refresh', textAlign: TextAlign.center, style: GoogleFonts.inter(color: darkColor[4])),
         ),
         firstPageLoadingBuilder: (ctx) => const SpinKitSpinningLines(
           color: secondaryColour,
