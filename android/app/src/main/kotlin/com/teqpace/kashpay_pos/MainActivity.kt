@@ -309,14 +309,21 @@ class MainActivity: FlutterFragmentActivity(), MessageCodec<JSONObject> {
                         result.error("TTS_UNAVAILABLE", "Text-to-speech not available", null)
                         return@setMethodCallHandler
                     }
-                    // Short attention beep, then speak on the alarm stream so the
-                    // announcement is audible over a noisy counter even when
-                    // media volume is low.
-                    try { pos.beeperDevice.beeps(1, 150, 0, 0) } catch (e: Exception) {}
+                    // Lead with the same ~2-second alert tone as 'play-sound' so
+                    // the beep is unmistakable, then speak once it has finished
+                    // so the tone and the voice don't talk over each other. Both
+                    // play on the alarm stream to stay audible over a noisy
+                    // counter even when media volume is low.
+                    val toneGen = ToneGenerator(AudioManager.STREAM_ALARM, 100)
+                    toneGen.startTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 2000)
+                    try { pos.beeperDevice.beeps(1, 200, 100, 0) } catch (e: Exception) {}
                     val params = Bundle().apply {
                         putInt(TextToSpeech.Engine.KEY_PARAM_STREAM, AudioManager.STREAM_ALARM)
                     }
-                    engine.speak(text, TextToSpeech.QUEUE_FLUSH, params, "cb-inflow")
+                    Handler(Looper.getMainLooper()).postDelayed({
+                        engine.speak(text, TextToSpeech.QUEUE_FLUSH, params, "cb-inflow")
+                        toneGen.release()
+                    }, 2000)
                     result.success("speaking")
                 }
                 "get-location" -> {
