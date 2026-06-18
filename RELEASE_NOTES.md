@@ -40,10 +40,18 @@ Cashout, so the whole app reads as one brand.
 ### 🧭 Home, profile & navigation refresh
 
 - **Full-screen "All Services" page** replaces the half-height grid bottom-sheet
-  that the home "More" / "Pay Bills" buttons used to open. Each service is now a
-  full-width row with a tinted icon, title and a one-line description (e.g.
-  *Cashout — Withdraw cash with a card*), giving operators larger, clearer touch
-  targets.
+  that the home "More" / "Pay Bills" buttons used to open. It mirrors the
+  Cashbridge Business app's Bills hub: a 2-column grid of white cards, each with
+  a tinted icon, title and a one-line description (e.g. *Cashout — Withdraw cash
+  with a card*) on the neutral background.
+- **Transaction History rebuilt to match the Business app.** Rows are now
+  grouped by day ("Today" / "Yesterday" / "12 June 2026") into white cards with
+  divider-separated entries — service badge, title, status-coloured amount and
+  time — on the neutral background, plus a friendly empty state. Replaces the old
+  grey-tile list. A new shared `TransactionRow` widget keeps the history and home
+  cards visually identical to the business app's `TransactionListItem`.
+- **Profile hero now shows the full business name** (wraps to two lines so it's
+  never clipped) instead of the operator's first name.
 - **Home top-right is now a Print Manager shortcut.** POS terminals don't
   surface notifications, so the notification bell and its empty placeholder page
   were removed; the header icon now opens the Print Manager (EOD/EOW/EOM reports)

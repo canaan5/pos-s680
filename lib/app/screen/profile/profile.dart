@@ -356,14 +356,28 @@ class _ProfileAvatarSection extends ConsumerWidget {
   }
 
   Widget _buildUserInfo() {
-    return Text(
-      '${user.firstName} ${user.otherNames.toLowerCase()}'.toCapitalCase(),
-      style: const TextStyle(
-        fontFamily: 'ClashDisplay',
-        fontSize: 18,
-        fontWeight: FontWeight.w600,
-        letterSpacing: -0.48,
-        color: Color(0xFF010101),
+    // Hero shows the full business name (wraps to two lines so it's never
+    // clipped); falls back to the operator name then a brand default.
+    final business = (user.businessName as String).trim();
+    final operator = '${user.firstName} ${user.otherNames}'.trim();
+    final display = business.isNotEmpty
+        ? business
+        : (operator.isNotEmpty ? operator.toCapitalCase() : 'Cashbridge Business');
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Text(
+        display,
+        textAlign: TextAlign.center,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(
+          fontFamily: 'ClashDisplay',
+          fontSize: 18,
+          fontWeight: FontWeight.w600,
+          letterSpacing: -0.48,
+          color: Color(0xFF010101),
+        ),
       ),
     );
   }
