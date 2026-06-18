@@ -441,6 +441,7 @@ class CashoutState extends ConsumerState<Cashout> {
                           'aid': content['aid'],
                           'expireDate': content['expireDate'],
                           'tid': content['tid'],
+                          'mid': content['mid'],
                           'card_type': data['card_type'],
                           'business_date': data['business_date'],
                           'currency': data['currency'],

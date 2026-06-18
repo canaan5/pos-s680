@@ -10,22 +10,32 @@ class PrintUtil {
   static Map<String, dynamic> cashoutPrintData(UserModel user, TransactionModel transaction,
       {bool adminPrint = false, String address = '', String agent = ''}) {
     final cFormatter = NumberFormat.simpleCurrency(name: 'NGN', decimalDigits: 2);
+    final meta = transaction.meta;
+    // Normalise every value to a string and never leak a literal `null` onto the
+    // receipt — fields the device/switch didn't supply come through as '' and the
+    // native printer skips empty rows entirely (see PrintManager.printCashout).
+    String s(dynamic v) => v?.toString() ?? '';
+    final expireRaw = s(meta['expireDate']);
     return {
       'agent_name': adminPrint ? agent : user.businessName.isNotEmpty ? user.businessName : user.name,
       'success': transaction.responseCode == "00",
-      'response_code': transaction.responseCode,
-      'response_message': transaction.responseMsg,
-      'tid': transaction.meta['tid'],
-      'pan': transaction.meta['pan'],
-      'name': transaction.meta['holderName'],
+      'response_code': s(transaction.responseCode),
+      'response_message': s(transaction.responseMsg),
+      'tid': s(meta['tid']),
+      'mid': s(meta['mid']),
+      'pan': s(meta['pan']),
+      'name': s(meta['holderName']),
       'date': parseDate(transaction.createdAt),
-      'card_type': transaction.meta['cardType'] ?? '',
-      'aid': transaction.meta['aid'],
+      'card_type': s(meta['cardType']),
+      'aid': s(meta['aid']),
       'amount': cFormatter.format(transaction.amount),
-      'stan': transaction.stan,
-      'rrn': transaction.reference,
-      'auth_id': transaction.meta['authCode'],
-      'expiry_date': transaction.meta['expireDate'] != null ? expiryDate(transaction.meta['expireDate']) : '',
+      'stan': s(transaction.stan),
+      'rrn': s(transaction.reference),
+      'auth_id': s(meta['authCode']),
+      'expiry_date': expireRaw.length >= 4 ? expiryDate(expireRaw) : '',
+      // Backend cashout record id — the reference an agent quotes to support for a
+      // dispute/requery (distinct from the switch RRN shown in the body).
+      'reference': s(meta['cashout_id']),
       'address': adminPrint ? address : user.address,
     };
   }

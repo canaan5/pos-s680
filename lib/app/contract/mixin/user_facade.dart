@@ -262,9 +262,21 @@ class UserFacade with HttpHandlerMixin implements IUserFacade {
       stan: (r['stan'] ?? '').toString(),
       status: (r['status'] ?? '').toString(),
       responseCode: (r['response_code'] ?? '').toString(),
+      responseMsg: (r['response_message'] ?? '').toString(),
       createdAt: (r['created_at'] ?? '').toString(),
+      // Receipt meta uses the camelCase keys cashoutPrintData reads so a reprint
+      // from history shows the same card detail as the live receipt. Keys the
+      // backend row doesn't carry resolve to null and the printer skips them.
       meta: {
+        'tid': r['tid'],
+        'mid': r['mid'],
+        'pan': r['card_pan'],
+        'cardType': r['card_type'],
+        'holderName': r['cardholder_name'],
+        'aid': r['aid'],
+        'authCode': r['auth_code'],
         'auth_code': r['auth_code'],
+        'cashout_id': r['id'],
         'card_pan': r['card_pan'],
         'is_settled': r['is_settled'],
       },

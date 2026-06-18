@@ -6,6 +6,39 @@
 
 ---
 
+## 1.0.5 (build 5) — 18 June 2026
+
+### Overview
+
+A **cashout receipt** fix-up. The withdrawal slip now reads as a proper POS
+receipt: no more `null`/blank lines, the version and "Powered by" sit on their
+own lines, and the receipt carries the detail an agent and an issuer dispute
+actually need (MID and the issuer response code/message).
+
+### 🧾 Cashout receipt
+
+- **No more `null` or empty rows.** Fields the card/switch didn't supply (e.g.
+  card type, AID, name) are now skipped entirely instead of printing the literal
+  word `null` or a blank row. Added a shared `printRow` helper in
+  `PrintManager` that drops any empty/`null` value, and every receipt value is
+  normalised to a string in `cashoutPrintData`.
+- **`REFERENCE: null` fixed.** The footer reference read a `reference` key that
+  the cashout print data never set. It now shows the **backend cashout id** — the
+  reference an agent quotes to support for a requery/dispute — and is hidden when
+  absent. (The switch **RRN** remains in the body.)
+- **Version & "Powered by" are on separate lines.** The cashout path was missing
+  the line break after the version, so it printed `1.0.xPowered by Cashbridge
+  MFB`. Now each is on its own centred line, matching the other receipts.
+- **More detail.** The receipt now prints the **MID** (terminal merchant id) and
+  the **issuer RESPONSE** (response code + message) — the latter previously never
+  appeared, even on a decline. The amount is now centred and bold.
+- **Expiry date removed.** The card expiry is no longer printed alongside the PAN
+  (PCI-DSS discourages it on a cardholder receipt).
+- **Reprints from history** now carry the same card detail (PAN, card type, auth
+  code, response, reference) as the live receipt.
+
+---
+
 ## 1.0.4 (build 4) — 18 June 2026
 
 ### Overview

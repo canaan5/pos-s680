@@ -17,6 +17,15 @@ class PrintManager {
 
     private val printer: PrinterDevice = POSDeviceManager.getInstance().printerDevice
 
+    // Prints a "LABEL  value" row, skipping it entirely when the value is blank or a
+    // literal "null" — so fields the device/switch didn't supply leave no empty line
+    // (and never print the word "null") on the receipt.
+    private fun printRow(format: TextFormat, label: String, value: Any?) {
+        val v = value?.toString()?.trim().orEmpty()
+        if (v.isEmpty() || v.equals("null", ignoreCase = true)) return
+        printer.printMultiText(format, label, "$v\n")
+    }
+
     fun printCashout(context: Context, data: HashMap<String, Any>) {
 
         // Darkest density for a bold, legible receipt
@@ -60,39 +69,54 @@ class PrintManager {
         format.fontSize = PrintFontSize.FORMAT_FONT_SIZE_MEDIUM
         printer.printDottedLines(format, 1)
 
+        // Transaction identifiers. printRow skips any field the device/switch
+        // didn't supply, so a blank value never prints an empty row or "null".
         format.align = PrintAlign.FORMAT_ALIGN_LEFT
-        printer.printMultiText(format, "AGENT:", "${data["agent_name"]}\n")
-
-        printer.printMultiText(format, "TID:", "${data["tid"]}\n")
-//        printer.printMultiText(format, "MID:", "${data["mid"]}\n")
-        printer.printMultiText(format, "RRN:", "${data["rrn"]}\n")
-        printer.printMultiText(format, "DATE:", "${data["date"]}\n")
+        printRow(format, "AGENT:", data["agent_name"])
+        printRow(format, "TID:", data["tid"])
+        printRow(format, "MID:", data["mid"])
+        printRow(format, "RRN:", data["rrn"])
+        printRow(format, "STAN:", data["stan"])
+        printRow(format, "DATE:", data["date"])
         printer.printDottedLines(format, 1)
 
-        printer.printMultiText(format, "PAN:", "${data["pan"]}\n")
-        printer.printMultiText(format, "STAN:", "${data["stan"]}\n")
-        printer.printMultiText(format, "AUTH ID:", "${data["auth_id"]}\n")
-        printer.printMultiText(format, "CARD TYPE:", "${data["card_type"]}\n")
-        printer.printMultiText(format, "NAME:", "${data["name"]}\n")
-        printer.printMultiText(format, "Expiry Date:", "${data["expiry_date"]}\n")
-        printer.printMultiText(format, "AID:", "${data["aid"]}\n")
+        // Card details. Expiry date is deliberately NOT printed — PCI-DSS discourages
+        // showing the expiry alongside the PAN on a cardholder receipt.
+        printRow(format, "PAN:", data["pan"])
+        printRow(format, "CARD TYPE:", data["card_type"])
+        printRow(format, "NAME:", data["name"])
+        printRow(format, "AID:", data["aid"])
+        printRow(format, "AUTH ID:", data["auth_id"])
 
         printer.printDottedLines(format, 1)
 
+        // Amount — centred and bold, the line the cardholder checks first.
+        format.align = PrintAlign.FORMAT_ALIGN_CENTER
+        format.isBold = true
         format.fontSize = PrintFontSize.FORMAT_FONT_SIZE_LARGE
-
-        printer.printText(format, "${data["amount"]}")
-
+        printer.printText(format, "${data["amount"]}\n")
+        format.isBold = false
         format.fontSize = PrintFontSize.FORMAT_FONT_SIZE_MEDIUM
+
         printer.printDottedLines(format, 1)
 
-        printer.printMultiText(format, "REFERENCE:", "${data["reference"]}\n")
+        // Issuer response (code + message) — the approval/decline reason. Essential
+        // on a declined slip and standard on an approved one; was previously omitted.
+        format.align = PrintAlign.FORMAT_ALIGN_LEFT
+        val responseLine = listOf("${data["response_code"]}", "${data["response_message"]}")
+            .map { it.trim() }
+            .filter { it.isNotEmpty() && !it.equals("null", ignoreCase = true) }
+            .joinToString("  ")
+        if (responseLine.isNotEmpty()) {
+            printer.printMultiText(format, "RESPONSE:", "$responseLine\n")
+        }
+        printRow(format, "REFERENCE:", data["reference"])
 
         format.align = PrintAlign.FORMAT_ALIGN_CENTER
         printer.printDottedLines(format, 1)
 
-        printer.printText(format, BuildConfig.VERSION_NAME)
-        printer.printText(format, "Powered by Cashbridge MFB")
+        printer.printText(format, BuildConfig.VERSION_NAME + "\n")
+        printer.printText(format, "Powered by Cashbridge MFB\n")
 
         printer.printText(null, "\n\n\n\n\n")
 
