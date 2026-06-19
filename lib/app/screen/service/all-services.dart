@@ -13,7 +13,12 @@ import 'package:kashpay_pos/app/utils/ui.dart';
 /// `BillsPage`: a 2-column grid of white cards (tinted icon, title and a
 /// one-line description) on the neutral background.
 class AllServicesScreen extends ConsumerWidget {
-  const AllServicesScreen({super.key});
+  const AllServicesScreen({super.key, this.billsOnly = false});
+
+  /// When true, only the bill-payment services are shown and the header reads
+  /// "Pay Bills" — used by the home "Pay Bills" action. The default (false)
+  /// shows the full catalogue under "All Services".
+  final bool billsOnly;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -21,7 +26,7 @@ class AllServicesScreen extends ConsumerWidget {
 
     AppUtil.setBarColor(colorType: isDark ? 'dark' : 'light');
 
-    final services = UIUtil.services();
+    final services = billsOnly ? UIUtil.billServices() : UIUtil.services();
 
     return Scaffold(
       backgroundColor: isDark ? darkColor : const Color(0xFFF2F2F2),
@@ -29,7 +34,7 @@ class AllServicesScreen extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _header(context, isDark),
+            _header(context, isDark, billsOnly),
             Expanded(
               child: GridView.builder(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
@@ -49,7 +54,7 @@ class AllServicesScreen extends ConsumerWidget {
     );
   }
 
-  Widget _header(BuildContext context, bool isDark) {
+  Widget _header(BuildContext context, bool isDark, bool billsOnly) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
       child: Column(
@@ -70,7 +75,7 @@ class AllServicesScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 16),
           Text(
-            'All Services',
+            billsOnly ? 'Pay Bills' : 'All Services',
             style: TextStyle(
               fontFamily: 'ClashDisplay',
               fontSize: 22,
@@ -81,7 +86,9 @@ class AllServicesScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            'Cash out, transfer and pay bills',
+            billsOnly
+                ? 'Airtime, data, power and TV'
+                : 'Cash out, transfer and pay bills',
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w400,

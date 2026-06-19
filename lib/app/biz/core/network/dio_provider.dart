@@ -35,8 +35,32 @@ final dioProvider = Provider<Dio>((ref) {
     ),
   );
   dio.interceptors.add(_DeviceAuthInterceptor(dio));
+  // Unwrap the standard {success, message, data} envelope for the ported
+  // /transfer/* endpoints only. Their retrofit models (BankResponse,
+  // ValidateAccountResponse, …) and the manual username flow were ported from
+  // the personal/business app — whose Dio unwraps globally — so they parse the
+  // INNER payload. The POS-native VAS stack (/bills/*) and the /history feed
+  // instead model the envelope directly (e.g. TVProvidersResponse reads the
+  // `data` key), so they must NOT be unwrapped — hence the path scope.
+  dio.interceptors.add(_TransferEnvelopeUnwrapper());
   return dio;
 });
+
+/// Unwraps `{success, message, data}` into just `data` for `/transfer/*`
+/// responses, mirroring the global unwrapper the personal/business apps run.
+/// Scoped by path so the envelope-aware VAS/history parsers are left intact.
+class _TransferEnvelopeUnwrapper extends Interceptor {
+  @override
+  void onResponse(Response response, ResponseInterceptorHandler handler) {
+    if (response.requestOptions.uri.path.contains('/transfer')) {
+      final body = response.data;
+      if (body is Map<String, dynamic> && body.containsKey('data')) {
+        response.data = body['data'];
+      }
+    }
+    super.onResponse(response, handler);
+  }
+}
 
 /// Attaches the device token + version headers, and on 401 silently re-auths the
 /// terminal (refresh token → device-secret) and retries once — the Dio analogue

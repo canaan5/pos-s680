@@ -393,7 +393,7 @@ class HomeState extends ConsumerState<HomeScreen>
           _actionTile(
             label: 'Pay Bills',
             icon: Asset.payBills,
-            onTap: _openServicesSheet,
+            onTap: _openBills,
           ),
         ],
       ),
@@ -868,6 +868,12 @@ class HomeState extends ConsumerState<HomeScreen>
   void _openServicesSheet() {
     // Opens the full-screen All Services list (replaces the old grid sheet).
     context.push('/services');
+  }
+
+  void _openBills() {
+    // "Pay Bills" lands on the bills-only view (airtime/data/power/TV), not the
+    // full catalogue — Cashout/Transfer already have their own quick actions.
+    context.push('/services?bills=1');
   }
 
   void _copyAccount(String accountNumber) {

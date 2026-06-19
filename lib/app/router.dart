@@ -68,7 +68,12 @@ final GoRouter router = GoRouter(routes: [
 
   // Services — VAS/transfer screens are the ported business UI. Cashout keeps
   // the native EMV/print flow (no business-app equivalent).
-  GoRoute(path: '/services', builder: (context, state) => const AllServicesScreen()),
+  GoRoute(
+    path: '/services',
+    builder: (context, state) => AllServicesScreen(
+      billsOnly: state.uri.queryParameters['bills'] == '1',
+    ),
+  ),
   GoRoute(path: '/airtime', builder: (context, state) => const AirtimePage()),
   GoRoute(path: '/data', builder: (context, state) => const DataPurchasePage()),
   GoRoute(path: '/cable-tv', builder: (context, state) => const CableTVPage()),
