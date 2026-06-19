@@ -1,0 +1,25 @@
+<svg preserveAspectRatio="none" width="100%" height="100%" overflow="visible" style="display: block;" viewBox="0 0 7.44858 5.98925" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Medal Top">
+<path id="Rectangle 22" d="M0.768135 0.127632H6.60822L6.49602 3.71299L3.75595 5.48902L1.01588 3.71299L0.768135 0.127632Z" fill="#EC3F13"/>
+<g id="Mask Group">
+<mask id="mask0_0_42" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="7" height="6">
+<path id="Rectangle 20" d="M0.93443 0.966996H6.56855V3.99807L3.75149 5.4988L0.93443 3.99807V0.966996Z" fill="#D73911"/>
+</mask>
+<g mask="url(#mask0_0_42)">
+<rect id="Rectangle 21" x="2.67873" y="-0.841118" width="2.15775" height="6.33065" fill="#82230A"/>
+</g>
+</g>
+<rect id="Rectangle 24" x="3.28886" y="4.44583" width="0.905903" height="1.54342" rx="0.452951" fill="#DC9E42"/>
+<path id="Rectangle 25" opacity="0.5" d="M6.54346 2.02083L0.9906 2.02083L0.9906 0.489008L6.54346 0.489009L6.54346 2.02083Z" fill="url(#paint0_linear_0_42)"/>
+<g id="Group 1000004151">
+<path id="Rectangle 26" d="M0 0.494441C0 0.221369 0.221369 0 0.494441 0H6.95409C7.22716 0 7.44853 0.221369 7.44853 0.494441V1.48517C7.44853 1.75824 7.22716 1.97961 6.95409 1.97961H6.54322V0.939474H0.905308V1.97961H0.494441C0.221369 1.97961 0 1.75824 0 1.48517V0.494441Z" fill="#774700"/>
+<path id="Rectangle 23" d="M0 0.622073C0 0.349 0.221369 0.127632 0.494441 0.127632H6.95409C7.22716 0.127632 7.44853 0.349 7.44853 0.622073V1.6128C7.44853 1.88587 7.22716 2.10724 6.95409 2.10724H6.54322V1.06711H0.905308V2.10724H0.494441C0.221369 2.10724 0 1.88587 0 1.6128V0.622073Z" fill="#DC9E42"/>
+</g>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_42" x1="3.76703" y1="2.02083" x2="3.76703" y2="0.489009" gradientUnits="userSpaceOnUse">
+<stop stop-color="#82230A" stop-opacity="0"/>
+<stop offset="1" stop-color="#82230A"/>
+</linearGradient>
+</defs>
+</svg>

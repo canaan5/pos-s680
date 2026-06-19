@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:kashpay_pos/app/provider/app.dart';
-import 'package:kashpay_pos/app/screen/history.dart';
+import 'package:kashpay_pos/app/biz/features/home/presentation/pages/transaction_history_page.dart';
 import 'package:kashpay_pos/app/screen/home.dart';
 import 'package:kashpay_pos/app/screen/profile/profile.dart';
 import 'package:kashpay_pos/app/utils/app-colors.dart';
@@ -40,7 +40,7 @@ class AppNavState extends ConsumerState<AppNavScreen> {
 
   List<Widget> screens = [
     const KeepAlivePage(keepAlive: false, child: HomeScreen()),
-    const KeepAlivePage(keepAlive: false, child: HistoryScreen()),
+    const KeepAlivePage(keepAlive: false, child: TransactionHistoryPage()),
     const KeepAlivePage(keepAlive: false, child: ProfileScreen()),
   ];
 

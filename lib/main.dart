@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:injectable/injectable.dart';
 import 'package:kashpay_pos/app/db/object_box.dart';
@@ -79,7 +80,14 @@ class MyAppState extends ConsumerState<MyApp> {
 
     return ResponsiveSizer(
         builder: (context, orientation, deviceType) {
-          return GestureDetector(
+          // ScreenUtil is initialized here (design size matches the business
+          // app, 393x852) so the ported VAS/transfer/history screens scale via
+          // .sp/.w/.h exactly as designed. Coexists with ResponsiveSizer, which
+          // the existing POS screens use.
+          return ScreenUtilInit(
+            designSize: const Size(393, 852),
+            minTextAdapt: true,
+            builder: (context, child) => GestureDetector(
             onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
             child: MaterialApp.router(
 
@@ -99,6 +107,7 @@ class MyAppState extends ConsumerState<MyApp> {
                 routeInformationProvider: router.routeInformationProvider,
                 backButtonDispatcher: ConfirmExitBackButtonDispatcher()
             ),
+          ),
           );
         }
     );
