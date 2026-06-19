@@ -6,6 +6,47 @@
 
 ---
 
+## 1.0.7 (build 7) — 19 June 2026
+
+### Overview
+
+A **transfers & history** fix-up. A successful bank transfer is no longer
+misreported as a failure, Same Bank (Cashbridge) transfers now start from the
+account number with a Username option alongside, and money received into the
+business now reads as an incoming cash-in — with the sender's name — instead of
+an outgoing transfer.
+
+### 💸 Transfers
+
+- **Successful transfers no longer report as failures.** The transfer and
+  fee-calculation endpoints return an account-centric payload
+  (`reference` / `account_name` / `account_number`) with the amounts as strings
+  (e.g. `"50"`). The app expected different keys and numeric types, so a
+  completed transfer parsed as a failure — and the fee/confirm sheet showed ₦0,
+  tempting the operator into a double-send. The responses are now mapped to the
+  real API shape and string amounts are coerced to numbers, so a successful
+  transfer is shown as successful and the fee/total are correct.
+- **Same Bank transfer now defaults to account number, with a Username tab.**
+  Sending to another Cashbridge account was username-only. The Same Bank flow
+  now opens on a dedicated screen with **Account number** and **Username** tabs,
+  defaulting to account number — the way most operators identify a recipient —
+  while keeping username available.
+- **Fixed "Continue" doing nothing on the transfer screen.** Under the app's
+  `go_router` navigation, the amount step was pushed by a named route that no
+  longer resolved, so tapping Continue silently failed. It now opens the amount
+  screen directly.
+
+### 🧾 History
+
+- **Money received now reads as a cash-in, not an outgoing transfer.** Incoming
+  funds — both NIP transfers from other banks and internal Cashbridge
+  transfers — post as a `credit`, but the history list rendered them as an
+  outgoing transfer showing the business's own name. A credit row is now shown
+  as an **incoming cash-in** that surfaces the **sender's** name (and bank),
+  matching what actually happened.
+
+---
+
 ## 1.0.6 (build 6) — 19 June 2026
 
 ### Overview
