@@ -18,8 +18,21 @@ class CalculateFeeResponse {
     this.feeDescription,
   });
 
+  /// The backend returns `amount`/`fee`/`total` as strings (e.g. "50"), so
+  /// coerce to num before the generated parser casts to double — otherwise a
+  /// fee lookup throws and the confirm sheet shows ₦0.
   factory CalculateFeeResponse.fromJson(Map<String, dynamic> json) =>
-      _$CalculateFeeResponseFromJson(json);
+      _$CalculateFeeResponseFromJson({
+        'amount': _toNum(json['amount']),
+        'fee': _toNum(json['fee']),
+        'total': _toNum(json['total']),
+        'fee_description': json['fee_description'],
+      });
+
+  static num _toNum(dynamic value) {
+    if (value is num) return value;
+    return num.tryParse(value?.toString() ?? '') ?? 0;
+  }
 
   Map<String, dynamic> toJson() => _$CalculateFeeResponseToJson(this);
 }
