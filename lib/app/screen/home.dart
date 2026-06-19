@@ -747,14 +747,15 @@ class HomeState extends ConsumerState<HomeScreen>
   }
 
   /// Transfer entry: ask Same Bank (Cashbridge) vs Other Banks first, then route
-  /// to the internal username flow or the bank-list flow (Cashbridge filtered).
+  /// to the Cashbridge account/username flow or the bank-list flow (Cashbridge
+  /// filtered).
   Future<void> _goTransfer() async {
     final type = await showTransferTypeSheet(context);
     if (type == null || !mounted) return;
     ref.invalidate(paymentProvider);
     ref.read(paymentProvider.notifier).onService('Transfer', 'banktransfer');
     if (type == TransferType.sameBank) {
-      context.push('/transfer/username');
+      context.push('/transfer/same-bank');
     } else {
       context.push('/transfer?exclude=$kCashbridgeBankCode');
     }

@@ -27,6 +27,7 @@ import 'package:kashpay_pos/app/biz/features/data/presentation/pages/data_purcha
 import 'package:kashpay_pos/app/biz/features/cable_tv/presentation/pages/cable_tv_page.dart';
 import 'package:kashpay_pos/app/biz/features/electricity/presentation/pages/electricity_page.dart';
 import 'package:kashpay_pos/app/biz/features/betting/presentation/pages/betting_page.dart';
+import 'package:kashpay_pos/app/biz/features/transfer/presentation/screens/same_bank_transfer_screen.dart';
 import 'package:kashpay_pos/app/biz/features/transfer/presentation/screens/send_money_screen.dart';
 import 'package:kashpay_pos/app/biz/features/transfer/presentation/screens/send_to_username_screen.dart';
 import 'package:kashpay_pos/app/biz/features/home/presentation/pages/transaction_history_page.dart';
@@ -87,6 +88,10 @@ final GoRouter router = GoRouter(routes: [
     builder: (context, state) => SendMoneyScreen(
       excludeBankCode: state.uri.queryParameters['exclude'],
     ),
+  ),
+  GoRoute(
+    path: '/transfer/same-bank',
+    builder: (context, state) => const SameBankTransferScreen(),
   ),
   GoRoute(
     path: '/transfer/username',

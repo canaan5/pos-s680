@@ -19,23 +19,90 @@ import 'package:kashpay_pos/app/biz/core/widgets/transaction_pin_dialog.dart';
 import 'package:kashpay_pos/app/biz/features/payments/data/payments_service.dart';
 import 'package:kashpay_pos/app/biz/features/payments/presentation/widgets/payment_success_page.dart';
 
-/// Single-page Send-to-Username flow.
+/// Standalone Send-to-Username screen (own header + back button).
 ///
-/// Typing a username debounces a `/transfer/username/lookup` call;
-/// the resolved card surfaces the recipient's full name + Cashbridge account
-/// number. Once an amount is set the user confirms with their transaction PIN
-/// and the request lands on `/transfer/username`, which routes
-/// through the same NIP pipeline as bank transfers and writes a
-/// `business_transactions` row.
-class SendToUsernameScreen extends ConsumerStatefulWidget {
+/// The reusable [UsernameTransferView] holds the actual flow so it can also be
+/// embedded as a tab inside the Same-Bank transfer chooser.
+class SendToUsernameScreen extends StatelessWidget {
   const SendToUsernameScreen({super.key});
 
   @override
-  ConsumerState<SendToUsernameScreen> createState() =>
-      _SendToUsernameScreenState();
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.neutral25,
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: AppSpacing.sm.w,
+              ).copyWith(top: AppSpacing.sm.h),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  GestureDetector(
+                    onTap: () => Navigator.pop(context),
+                    child: Container(
+                      width: 32.w,
+                      height: 32.w,
+                      decoration: const BoxDecoration(
+                        color: AppColors.neutralWhite,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Center(
+                        child: SvgPicture.asset(
+                          AppIcons.arrowLeft,
+                          width: 20.w,
+                          height: 20.w,
+                          colorFilter: const ColorFilter.mode(
+                            AppColors.neutralDefault,
+                            BlendMode.srcIn,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Gap(AppSpacing.sm.h),
+                  Text(
+                    'Send to username',
+                    style: AppTypography.headingH7.copyWith(
+                      color: AppColors.neutralDefault,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Gap(AppSpacing.smd.h),
+            const Expanded(child: UsernameTransferView()),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
-class _SendToUsernameScreenState extends ConsumerState<SendToUsernameScreen> {
+/// Send-to-Username flow body (no Scaffold / header), reusable in a tab.
+///
+/// Typing a username debounces a `/transfer/username/lookup` call; the resolved
+/// card surfaces the recipient's full name + Cashbridge account number. Once an
+/// amount is set the user confirms with their transaction PIN and the request
+/// lands on `/transfer/username`, which routes through the same NIP pipeline as
+/// bank transfers and writes a `business_transactions` row.
+class UsernameTransferView extends ConsumerStatefulWidget {
+  const UsernameTransferView({super.key, this.autofocus = true});
+
+  /// Whether the username field grabs focus on first build. Disabled when the
+  /// view is hosted in an offstage tab so it doesn't steal focus / pop the
+  /// keyboard before the user switches to it.
+  final bool autofocus;
+
+  @override
+  ConsumerState<UsernameTransferView> createState() =>
+      _UsernameTransferViewState();
+}
+
+class _UsernameTransferViewState extends ConsumerState<UsernameTransferView> {
   final _usernameController = TextEditingController();
   final _amountController = TextEditingController();
   final _noteController = TextEditingController();
@@ -228,88 +295,43 @@ class _SendToUsernameScreenState extends ConsumerState<SendToUsernameScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.neutral25,
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: AppSpacing.sm.w,
-              ).copyWith(top: AppSpacing.sm.h),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  GestureDetector(
-                    onTap: () => Navigator.pop(context),
-                    child: Container(
-                      width: 32.w,
-                      height: 32.w,
-                      decoration: const BoxDecoration(
-                        color: AppColors.neutralWhite,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Center(
-                        child: SvgPicture.asset(
-                          AppIcons.arrowLeft,
-                          width: 20.w,
-                          height: 20.w,
-                          colorFilter: const ColorFilter.mode(
-                            AppColors.neutralDefault,
-                            BlendMode.srcIn,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  Gap(AppSpacing.sm.h),
-                  Text(
-                    'Send to username',
-                    style: AppTypography.headingH7.copyWith(
-                      color: AppColors.neutralDefault,
-                    ),
-                  ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: SingleChildScrollView(
+            padding: EdgeInsets.symmetric(horizontal: AppSpacing.sm.w),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildUsernameCard(),
+                Gap(AppSpacing.smd.h),
+                if (_resolved != null) ...[
+                  _buildResolvedCard(),
+                  Gap(AppSpacing.smd.h),
+                  _buildAmountCard(),
+                  Gap(AppSpacing.smd.h),
+                  _buildNoteCard(),
                 ],
-              ),
+                Gap(AppSpacing.md.h),
+              ],
             ),
-            Gap(AppSpacing.smd.h),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: EdgeInsets.symmetric(horizontal: AppSpacing.sm.w),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildUsernameCard(),
-                    Gap(AppSpacing.smd.h),
-                    if (_resolved != null) ...[
-                      _buildResolvedCard(),
-                      Gap(AppSpacing.smd.h),
-                      _buildAmountCard(),
-                      Gap(AppSpacing.smd.h),
-                      _buildNoteCard(),
-                    ],
-                    Gap(AppSpacing.md.h),
-                  ],
-                ),
-              ),
-            ),
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                AppSpacing.sm.w,
-                AppSpacing.xs.h,
-                AppSpacing.sm.w,
-                AppSpacing.sm.h,
-              ),
-              child: PrimaryButton(
-                label: 'Send',
-                isLoading: _submitting,
-                onPressed: _canSubmit ? _onContinue : null,
-              ),
-            ),
-          ],
+          ),
         ),
-      ),
+        Padding(
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.sm.w,
+            AppSpacing.xs.h,
+            AppSpacing.sm.w,
+            AppSpacing.sm.h,
+          ),
+          child: PrimaryButton(
+            label: 'Send',
+            isLoading: _submitting,
+            onPressed: _canSubmit ? _onContinue : null,
+          ),
+        ),
+      ],
     );
   }
 
@@ -352,7 +374,7 @@ class _SendToUsernameScreenState extends ConsumerState<SendToUsernameScreen> {
                   child: TextField(
                     controller: _usernameController,
                     focusNode: _usernameFocus,
-                    autofocus: true,
+                    autofocus: widget.autofocus,
                     textCapitalization: TextCapitalization.none,
                     inputFormatters: [
                       FilteringTextInputFormatter.allow(
@@ -365,7 +387,12 @@ class _SendToUsernameScreenState extends ConsumerState<SendToUsernameScreen> {
                       hintStyle: AppTypography.bodySmRegular.copyWith(
                         color: AppColors.neutral300,
                       ),
-                      border: InputBorder.none, focusedBorder: InputBorder.none, enabledBorder: InputBorder.none, errorBorder: InputBorder.none, focusedErrorBorder: InputBorder.none, disabledBorder: InputBorder.none,
+                      border: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      errorBorder: InputBorder.none,
+                      focusedErrorBorder: InputBorder.none,
+                      disabledBorder: InputBorder.none,
                       isDense: true,
                       contentPadding: EdgeInsets.zero,
                     ),
@@ -576,7 +603,12 @@ class _SendToUsernameScreenState extends ConsumerState<SendToUsernameScreen> {
                       hintStyle: AppTypography.bodySmRegular.copyWith(
                         color: AppColors.neutral300,
                       ),
-                      border: InputBorder.none, focusedBorder: InputBorder.none, enabledBorder: InputBorder.none, errorBorder: InputBorder.none, focusedErrorBorder: InputBorder.none, disabledBorder: InputBorder.none,
+                      border: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      errorBorder: InputBorder.none,
+                      focusedErrorBorder: InputBorder.none,
+                      disabledBorder: InputBorder.none,
                       isDense: true,
                       contentPadding: EdgeInsets.zero,
                     ),
@@ -627,7 +659,12 @@ class _SendToUsernameScreenState extends ConsumerState<SendToUsernameScreen> {
                 hintStyle: AppTypography.bodySmRegular.copyWith(
                   color: AppColors.neutral300,
                 ),
-                border: InputBorder.none, focusedBorder: InputBorder.none, enabledBorder: InputBorder.none, errorBorder: InputBorder.none, focusedErrorBorder: InputBorder.none, disabledBorder: InputBorder.none,
+                border: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                errorBorder: InputBorder.none,
+                focusedErrorBorder: InputBorder.none,
+                disabledBorder: InputBorder.none,
                 isDense: true,
                 counterText: '',
                 contentPadding: EdgeInsets.zero,

@@ -17,6 +17,7 @@ import '../../data/models/responses/beneficiary_response.dart';
 import '../../data/models/responses/validate_account_response.dart';
 import '../providers/transfer_provider.dart';
 import 'select_bank_screen.dart';
+import 'transfer_amount_screen.dart';
 
 class SendMoneyScreen extends ConsumerStatefulWidget {
   const SendMoneyScreen({super.key, this.excludeBankCode});
@@ -202,7 +203,10 @@ class _SendMoneyScreenState extends ConsumerState<SendMoneyScreen>
   }
 
   void _onContinue() {
-    Navigator.pushNamed(context, '/transfer-amount');
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const TransferAmountScreen()),
+    );
   }
 
   void _clearAccount() {
