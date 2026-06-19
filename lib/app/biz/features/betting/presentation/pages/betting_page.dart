@@ -21,6 +21,7 @@ import 'package:kashpay_pos/app/biz/features/home/presentation/providers/dashboa
 import 'package:kashpay_pos/app/biz/features/home/data/models/responses/user_profile_response.dart';
 import 'package:kashpay_pos/app/biz/features/home/data/models/responses/account_response.dart';
 import '../../../../core/widgets/general_success_page.dart';
+import '../../../../core/services/receipt_printer.dart';
 
 class BettingPage extends ConsumerStatefulWidget {
   const BettingPage({super.key});
@@ -130,6 +131,17 @@ class _BettingPageState extends ConsumerState<BettingPage> {
               amount: state.amount ?? 0,
               recipient: state.customerId!,
               recipientLabel: 'User ID',
+              onPrint: () => printDeviceReceipt(
+                ref,
+                serviceName: 'Betting',
+                slug: 'betting',
+                status: response.status ?? 'successful',
+                reference: response.customerReference ?? response.id ?? '',
+                amount: state.amount ?? 0,
+                createdAt: response.paidAt ?? '',
+                recipient: state.customerId ?? '',
+                provider: state.selectedProvider?.name ?? '',
+              ),
               onDone: () {
                 Navigator.of(context).pop();
                 Navigator.of(context).pop();

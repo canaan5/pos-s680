@@ -24,6 +24,7 @@ import 'package:kashpay_pos/app/biz/features/home/presentation/providers/dashboa
 import 'package:kashpay_pos/app/biz/features/home/data/models/responses/user_profile_response.dart';
 import 'package:kashpay_pos/app/biz/features/home/data/models/responses/account_response.dart';
 import '../../../../core/widgets/general_success_page.dart';
+import '../../../../core/services/receipt_printer.dart';
 
 class AirtimePage extends ConsumerStatefulWidget {
   const AirtimePage({super.key});
@@ -180,6 +181,17 @@ class _AirtimePageState extends ConsumerState<AirtimePage> {
               recipientLabel:
                   'You have successfully sent ${state.providerId} airtime to',
               timeline: timelineEvents,
+              onPrint: () => printDeviceReceipt(
+                ref,
+                serviceName: 'Airtime',
+                slug: 'airtime',
+                status: response.status ?? 'successful',
+                reference: response.customerReference ?? response.id ?? '',
+                amount: state.amount!,
+                createdAt: response.createdAt ?? '',
+                recipient: state.phoneNumber ?? '',
+                provider: state.providerId ?? '',
+              ),
               onDone: () {
                 // Pop twice to return to home (pop success page, then pop airtime page)
                 Navigator.of(context).pop();

@@ -23,6 +23,7 @@ import 'package:kashpay_pos/app/biz/features/home/presentation/providers/dashboa
 import 'package:kashpay_pos/app/biz/features/home/data/models/responses/user_profile_response.dart';
 import 'package:kashpay_pos/app/biz/features/home/data/models/responses/account_response.dart';
 import '../../../../core/widgets/general_success_page.dart';
+import '../../../../core/services/receipt_printer.dart';
 
 class DataPurchasePage extends ConsumerStatefulWidget {
   const DataPurchasePage({super.key});
@@ -159,6 +160,18 @@ class _DataPurchasePageState extends ConsumerState<DataPurchasePage> {
               recipient: state.phoneNumber!,
               recipientLabel: 'You have successfully sent data to',
               timeline: timelineEvents,
+              onPrint: () => printDeviceReceipt(
+                ref,
+                serviceName: 'Data',
+                slug: 'data',
+                status: response.status ?? 'successful',
+                reference: response.customerReference ?? response.id ?? '',
+                amount: state.amount,
+                createdAt: response.createdAt ?? '',
+                recipient: state.phoneNumber ?? '',
+                provider: state.providerId ?? '',
+                info: state.selectedPlan?.dataAmount ?? '',
+              ),
               onDone: () {
                 Navigator.of(context).pop();
                 Navigator.of(context).pop();

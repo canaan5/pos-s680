@@ -21,6 +21,7 @@ import 'package:kashpay_pos/app/biz/features/home/presentation/providers/dashboa
 import 'package:kashpay_pos/app/biz/features/home/data/models/responses/user_profile_response.dart';
 import 'package:kashpay_pos/app/biz/features/home/data/models/responses/account_response.dart';
 import '../../../../core/widgets/general_success_page.dart';
+import '../../../../core/services/receipt_printer.dart';
 import '../../../../core/models/timeline_event.dart';
 
 class ElectricityPage extends ConsumerStatefulWidget {
@@ -147,6 +148,18 @@ class _ElectricityPageState extends ConsumerState<ElectricityPage> {
               recipientLabel: 'You successfully paid',
               token: response.token,
               timeline: _mapTimeline(response.timeline),
+              onPrint: () => printDeviceReceipt(
+                ref,
+                serviceName: 'Electricity',
+                slug: 'electricity',
+                status: response.status ?? 'successful',
+                reference: response.customerReference ?? response.id ?? '',
+                amount: state.amount ?? 0,
+                createdAt: response.createdAt ?? '',
+                recipient: state.meterNumber ?? '',
+                provider: state.selectedProvider?.name ?? '',
+                token: response.token ?? '',
+              ),
               onDone: () {
                 Navigator.of(context).pop();
                 Navigator.of(context).pop();

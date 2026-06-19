@@ -5,9 +5,11 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:screenshot/screenshot.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'package:kashpay_pos/app/biz/core/services/receipt_printer.dart';
 import 'package:kashpay_pos/app/biz/core/theme/colors.dart';
 import 'package:kashpay_pos/app/biz/core/theme/typography.dart';
 import 'package:kashpay_pos/app/biz/core/theme/spacing.dart';
@@ -22,20 +24,49 @@ import 'package:kashpay_pos/app/biz/features/cable_tv/presentation/pages/cable_t
 // Business uses its own support-ticket flow; we surface a snackbar instead
 // of routing to a personal-app `CreateTicketPage` that lives outside this app.
 
-class TransactionDetailsPage extends StatefulWidget {
+class TransactionDetailsPage extends ConsumerStatefulWidget {
   final Transaction transaction;
 
   const TransactionDetailsPage({super.key, required this.transaction});
 
   @override
-  State<TransactionDetailsPage> createState() => _TransactionDetailsPageState();
+  ConsumerState<TransactionDetailsPage> createState() =>
+      _TransactionDetailsPageState();
 }
 
-class _TransactionDetailsPageState extends State<TransactionDetailsPage> {
+class _TransactionDetailsPageState extends ConsumerState<TransactionDetailsPage> {
   final ScreenshotController _screenshotController = ScreenshotController();
   bool _isSharing = false;
 
   Transaction get transaction => widget.transaction;
+
+  /// Reprint this transaction on the terminal's thermal printer (reuses the
+  /// native print-transaction channel via [printDeviceReceipt]).
+  Future<void> _printReceipt() async {
+    final raw = transaction.rawData;
+    try {
+      await printDeviceReceipt(
+        ref,
+        serviceName: transaction.serviceName ?? transaction.title,
+        status: raw?.status ?? 'Successful',
+        reference: raw?.reference ?? transaction.id,
+        amount: transaction.amount,
+        createdAt: (raw?.createdAt ?? transaction.date).toIso8601String(),
+        recipient: raw?.recipientName ?? transaction.subtitle,
+        accountName: raw?.recipientName ?? '',
+        bankName: raw?.recipientBankName ?? '',
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Could not print receipt: $e'),
+            backgroundColor: AppColors.error600,
+          ),
+        );
+      }
+    }
+  }
 
   Future<void> _shareReceipt() async {
     setState(() => _isSharing = true);
@@ -686,6 +717,16 @@ class _TransactionDetailsPageState extends State<TransactionDetailsPage> {
             _isSharing ? 'Generating...' : 'Share Receipt',
             _isSharing ? null : _shareReceipt,
           ),
+          Padding(
+            padding: EdgeInsets.symmetric(vertical: AppSpacing.sm.h),
+            child: const Divider(
+              height: 1,
+              color: AppColors.neutral15,
+              thickness: 1,
+            ),
+          ),
+          // Thermal-print the receipt on the terminal printer.
+          _buildActionRow(AppIcons.receipt, 'Print Receipt', _printReceipt),
           if (canRepeat) ...[
             Padding(
               padding: EdgeInsets.symmetric(vertical: AppSpacing.sm.h),

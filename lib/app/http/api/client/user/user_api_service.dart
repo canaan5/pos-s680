@@ -86,6 +86,12 @@ abstract class UserApiService extends ChopperService {
   @Get(path: '/transactions')
   Future<Response<Map<String, dynamic>>> transactions(@queryMap Map<String, dynamic> queries);
 
+  // This terminal's UNIFIED history feed (VAS + transfers + cashouts) in the
+  // business TransactionData shape. The converter unwraps `data`, so the body is
+  // the row array. queries: { page, limit }
+  @Get(path: '/history')
+  Future<Response<dynamic>> history(@queryMap Map<String, dynamic> queries);
+
   // Report this terminal's current GPS fix, answering an owner's request_location
   // pull (the business app's "refresh location"). body: { latitude, longitude,
   // accuracy } — any may be null when the device couldn't get a fix.

@@ -224,21 +224,24 @@ class UserFacade with HttpHandlerMixin implements IUserFacade {
   Future<Either<ServerFailure, List<TransactionModel>>> history({required Map<String, String> queries}) async {
     Response? result;
     try {
-      // Translate the legacy page/perPage paging into the device API's limit/offset.
       final page = int.tryParse(queries['page'] ?? '1') ?? 1;
       final perPage = int.tryParse(queries['perPage'] ?? queries['per_page'] ?? '50') ?? 50;
-      final apiQueries = <String, dynamic>{
-        'limit': '$perPage',
-        'offset': '${(page - 1) * perPage}',
-      };
 
-      final result = await getIt<UserApiService>().transactions(apiQueries);
+      // Unified terminal feed (VAS + transfers + cashouts) in the business
+      // TransactionData shape — same source as the History tab — so the home
+      // recent-activity card shows all activity, not just cashouts.
+      final result = await getIt<UserApiService>()
+          .history(<String, dynamic>{'page': '$page', 'limit': '$perPage'});
 
       if (result.isSuccessful) {
-        final body = result.body ?? {};
-        final data = (body['data'] ?? body) as Map<String, dynamic>;
-        final rows = (data['transactions'] as List?) ?? const [];
-        final items = rows.map<TransactionModel>((r) => _toTransaction(r as Map<String, dynamic>)).toList();
+        final body = result.body;
+        final rows = body is List
+            ? body
+            : (body is Map && body['data'] is List ? body['data'] as List : const []);
+        final items = rows
+            .map<TransactionModel>(
+                (r) => _historyToTransaction((r as Map).cast<String, dynamic>()))
+            .toList();
         return right(items);
       } else {
         final ApiResponse response = ApiResponse.fromJson(result.error as Map<String, dynamic>);
@@ -280,6 +283,41 @@ class UserFacade with HttpHandlerMixin implements IUserFacade {
         'card_pan': r['card_pan'],
         'is_settled': r['is_settled'],
       },
+    );
+  }
+
+  // Maps a unified /history row (business TransactionData shape: VAS, transfer,
+  // or cashout) into the firmware's TransactionModel for the home recent-activity
+  // card. Card detail lives under `metadata` for cashout rows.
+  TransactionModel _historyToTransaction(Map<String, dynamic> r) {
+    final category = (r['category'] ?? '').toString();
+    final meta = (r['metadata'] is Map)
+        ? (r['metadata'] as Map).cast<String, dynamic>()
+        : <String, dynamic>{};
+    String name = (r['product_name'] ?? '').toString();
+    if (name.isEmpty) {
+      name = category == 'card_cashout'
+          ? 'Cashout'
+          : category
+              .replaceFirst('business_', '')
+              .replaceAll('_', ' ')
+              .split(' ')
+              .map((w) => w.isEmpty ? w : '${w[0].toUpperCase()}${w.substring(1)}')
+              .join(' ');
+    }
+    final slug = category == 'card_cashout' ? 'cashoutwithdrawal' : category;
+    return TransactionModel(
+      service: ServiceModel(slug: slug, name: name.isEmpty ? 'Transaction' : name),
+      provider: (r['provider_name'] ?? '').toString(),
+      amount: double.tryParse('${r['amount']}') ?? 0,
+      charge: double.tryParse('${r['fee']}') ?? 0,
+      reference: (r['reference'] ?? r['id'] ?? '').toString(),
+      status: (r['status'] ?? '').toString(),
+      recipient: (r['recipient_name'] ?? r['counterparty_name'] ?? '').toString(),
+      accountName: (r['recipient_name'] ?? r['counterparty_name'] ?? '').toString(),
+      bankName: (meta['recipient_bank_name'] ?? '').toString(),
+      createdAt: (r['created_at'] ?? '').toString(),
+      meta: meta,
     );
   }
 

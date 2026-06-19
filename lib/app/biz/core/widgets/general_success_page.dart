@@ -21,6 +21,7 @@ class GeneralSuccessPage extends StatefulWidget {
   final String? recipientLabel;
   final String? token; // Added token
   final VoidCallback? onShare;
+  final VoidCallback? onPrint;
   final VoidCallback onDone;
   final bool showBeneficiarySave;
   final ValueChanged<bool>? onBeneficiarySave;
@@ -35,6 +36,7 @@ class GeneralSuccessPage extends StatefulWidget {
     this.recipientLabel = 'You have successfully sent money to',
     this.token, // Added token
     this.onShare,
+    this.onPrint,
     required this.onDone,
     this.showBeneficiarySave = false,
     this.onBeneficiarySave,
@@ -285,6 +287,31 @@ class _GeneralSuccessPageState extends State<GeneralSuccessPage> {
                       backgroundColor: AppColors.successDefault,
                       textColor: AppColors.white,
                     ),
+                    if (widget.onPrint != null) ...[
+                      Gap(16.h),
+                      SizedBox(
+                        width: double.infinity,
+                        child: TextButton.icon(
+                          onPressed: widget.onPrint,
+                          icon: const Icon(Icons.print_outlined,
+                              color: AppColors.success900, size: 20),
+                          label: Text(
+                            'Print Receipt',
+                            style: AppTypography.bodyMdMedium.copyWith(
+                              color: AppColors.success900,
+                            ),
+                          ),
+                          style: TextButton.styleFrom(
+                            backgroundColor: AppColors.success50,
+                            padding: EdgeInsets.symmetric(vertical: 16.h),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(32.r),
+                              side: const BorderSide(color: AppColors.white),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                     if (widget.onShare != null) ...[
                       Gap(16.h),
                       SizedBox(

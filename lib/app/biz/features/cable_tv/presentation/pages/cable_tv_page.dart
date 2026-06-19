@@ -22,6 +22,7 @@ import 'package:kashpay_pos/app/biz/features/home/presentation/providers/dashboa
 import 'package:kashpay_pos/app/biz/features/home/data/models/responses/user_profile_response.dart';
 import 'package:kashpay_pos/app/biz/features/home/data/models/responses/account_response.dart';
 import '../../../../core/widgets/general_success_page.dart';
+import '../../../../core/services/receipt_printer.dart';
 
 class CableTVPage extends ConsumerStatefulWidget {
   const CableTVPage({super.key});
@@ -223,6 +224,18 @@ class _CableTVPageState extends ConsumerState<CableTVPage> {
               recipient: state.smartCardNumber!,
               recipientLabel: 'Smart Card',
               timeline: timelineEvents,
+              onPrint: () => printDeviceReceipt(
+                ref,
+                serviceName: 'Cable TV',
+                slug: 'cabletv',
+                status: response.status ?? 'successful',
+                reference: response.customerReference ?? response.id ?? '',
+                amount: state.amount,
+                createdAt: response.createdAt ?? '',
+                recipient: state.smartCardNumber ?? '',
+                provider: state.providerId ?? '',
+                info: state.selectedBouquet?.name ?? '',
+              ),
               onDone: () {
                 Navigator.of(context).pop();
                 Navigator.of(context).pop();

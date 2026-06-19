@@ -196,6 +196,20 @@ final class _$UserApiService extends UserApiService {
   }
 
   @override
+  Future<Response<dynamic>> history(Map<String, dynamic> queries) {
+    final Uri $url =
+        Uri.parse('https://api.cashbridgepay.com/v1/business/pos/history');
+    final Map<String, dynamic> $params = queries;
+    final Request $request = Request(
+      'GET',
+      $url,
+      client.baseUrl,
+      parameters: $params,
+    );
+    return client.send<dynamic, dynamic>($request);
+  }
+
+  @override
   Future<Response<Map<String, dynamic>>> reportLocation(
       Map<String, dynamic> data) {
     final Uri $url =
