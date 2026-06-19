@@ -105,7 +105,7 @@ class _BankSelectionSheetState extends ConsumerState<BankSelectionSheet> {
                         hintStyle: AppTypography.bodySmRegular.copyWith(
                           color: AppColors.neutral300,
                         ),
-                        border: InputBorder.none,
+                        border: InputBorder.none, focusedBorder: InputBorder.none, enabledBorder: InputBorder.none, errorBorder: InputBorder.none, focusedErrorBorder: InputBorder.none, disabledBorder: InputBorder.none,
                         isDense: true,
                         contentPadding: EdgeInsets.zero,
                       ),

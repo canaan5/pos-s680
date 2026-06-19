@@ -415,7 +415,7 @@ class _TransferAmountScreenState extends ConsumerState<TransferAmountScreen> {
                                       decoration: InputDecoration(
                                         isDense: true,
                                         contentPadding: EdgeInsets.zero,
-                                        border: InputBorder.none,
+                                        border: InputBorder.none, focusedBorder: InputBorder.none, enabledBorder: InputBorder.none, errorBorder: InputBorder.none, focusedErrorBorder: InputBorder.none, disabledBorder: InputBorder.none,
                                         hintText: 'What are you paying for?',
                                         hintStyle: AppTypography.bodySmRegular
                                             .copyWith(

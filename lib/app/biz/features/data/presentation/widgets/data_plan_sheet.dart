@@ -122,7 +122,7 @@ class _DataPlanSheetState extends State<DataPlanSheet> {
                       hintStyle: AppTypography.bodySmRegular.copyWith(
                         color: AppColors.textDisabled,
                       ),
-                      border: InputBorder.none,
+                      border: InputBorder.none, focusedBorder: InputBorder.none, enabledBorder: InputBorder.none, errorBorder: InputBorder.none, focusedErrorBorder: InputBorder.none, disabledBorder: InputBorder.none,
                       contentPadding: EdgeInsets.symmetric(vertical: 12.h),
                     ),
                   ),

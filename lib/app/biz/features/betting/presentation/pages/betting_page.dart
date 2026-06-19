@@ -541,7 +541,7 @@ class _BettingPageState extends ConsumerState<BettingPage> {
               hintStyle: AppTypography.bodySmRegular.copyWith(
                 color: AppColors.textDisabled,
               ),
-              border: InputBorder.none,
+              border: InputBorder.none, focusedBorder: InputBorder.none, enabledBorder: InputBorder.none, errorBorder: InputBorder.none, focusedErrorBorder: InputBorder.none, disabledBorder: InputBorder.none,
               contentPadding: EdgeInsets.symmetric(
                 horizontal: 16.w,
                 vertical: 12.h,

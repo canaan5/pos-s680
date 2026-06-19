@@ -210,7 +210,7 @@ class _AmountEntryScreenState extends ConsumerState<AmountEntryScreen> {
                                           fontSize: 32.sp,
                                           color: AppColors.textDisabled,
                                         ),
-                                    border: InputBorder.none,
+                                    border: InputBorder.none, focusedBorder: InputBorder.none, enabledBorder: InputBorder.none, errorBorder: InputBorder.none, focusedErrorBorder: InputBorder.none, disabledBorder: InputBorder.none,
                                   ),
                                   onChanged: _onAmountChanged,
                                 ),
@@ -291,7 +291,7 @@ class _AmountEntryScreenState extends ConsumerState<AmountEntryScreen> {
                                 hintStyle: AppTypography.bodyMdRegular.copyWith(
                                   color: AppColors.textDisabled,
                                 ),
-                                border: InputBorder.none,
+                                border: InputBorder.none, focusedBorder: InputBorder.none, enabledBorder: InputBorder.none, errorBorder: InputBorder.none, focusedErrorBorder: InputBorder.none, disabledBorder: InputBorder.none,
                                 counterText:
                                     "", // Hide character count or implement properly
                               ),

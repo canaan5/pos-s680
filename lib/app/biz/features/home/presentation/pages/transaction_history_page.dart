@@ -215,7 +215,7 @@ class _SearchBar extends StatelessWidget {
                 hintStyle: AppTypography.bodySmRegular.copyWith(
                   color: AppColors.neutral100,
                 ),
-                border: InputBorder.none,
+                border: InputBorder.none, focusedBorder: InputBorder.none, enabledBorder: InputBorder.none, errorBorder: InputBorder.none, focusedErrorBorder: InputBorder.none, disabledBorder: InputBorder.none,
                 isDense: true,
                 contentPadding: EdgeInsets.zero,
               ),

@@ -571,7 +571,7 @@ class _AirtimePageState extends ConsumerState<AirtimePage> {
           hintStyle: AppTypography.bodySmRegular.copyWith(
             color: AppColors.textDisabled,
           ),
-          border: InputBorder.none,
+          border: InputBorder.none, focusedBorder: InputBorder.none, enabledBorder: InputBorder.none, errorBorder: InputBorder.none, focusedErrorBorder: InputBorder.none, disabledBorder: InputBorder.none,
           contentPadding: EdgeInsets.symmetric(
             horizontal: 16.w,
             vertical: 12.h,
@@ -855,7 +855,7 @@ class _AirtimePageState extends ConsumerState<AirtimePage> {
             child: TextField(
               decoration: InputDecoration(
                 hintText: 'Search for a number',
-                border: InputBorder.none,
+                border: InputBorder.none, focusedBorder: InputBorder.none, enabledBorder: InputBorder.none, errorBorder: InputBorder.none, focusedErrorBorder: InputBorder.none, disabledBorder: InputBorder.none,
                 isDense: true,
                 contentPadding: EdgeInsets.zero,
                 hintStyle: AppTypography.bodySmRegular.copyWith(
