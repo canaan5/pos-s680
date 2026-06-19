@@ -311,7 +311,15 @@ class UserFacade with HttpHandlerMixin implements IUserFacade {
               .map((w) => w.isEmpty ? w : '${w[0].toUpperCase()}${w.substring(1)}')
               .join(' ');
     }
-    final slug = _normalizeServiceSlug(category);
+    // Incoming money (account-number funding: NIP from other banks AND internal
+    // Cashbridge transfers) posts as a `credit`. Render it as a cash-in
+    // (fundinginbound) and surface the SENDER — for a credit row the counterparty
+    // is the sender, while recipient_name is the business itself.
+    final isCredit = (r['type'] ?? '').toString().toLowerCase() == 'credit';
+    final slug = isCredit ? 'fundinginbound' : _normalizeServiceSlug(category);
+    final partyName = isCredit
+        ? (r['counterparty_name'] ?? r['recipient_name'] ?? '').toString()
+        : (r['recipient_name'] ?? r['counterparty_name'] ?? '').toString();
     return TransactionModel(
       service: ServiceModel(slug: slug, name: name.isEmpty ? 'Transaction' : name),
       provider: (r['provider_name'] ?? '').toString(),
@@ -319,9 +327,11 @@ class UserFacade with HttpHandlerMixin implements IUserFacade {
       charge: double.tryParse('${r['fee']}') ?? 0,
       reference: (r['reference'] ?? r['id'] ?? '').toString(),
       status: (r['status'] ?? '').toString(),
-      recipient: (r['recipient_name'] ?? r['counterparty_name'] ?? '').toString(),
-      accountName: (r['recipient_name'] ?? r['counterparty_name'] ?? '').toString(),
-      bankName: (meta['recipient_bank_name'] ?? '').toString(),
+      recipient: partyName,
+      accountName: partyName,
+      bankName: isCredit
+          ? (meta['sender_bank_name'] ?? '').toString()
+          : (meta['recipient_bank_name'] ?? '').toString(),
       createdAt: (r['created_at'] ?? '').toString(),
       meta: meta,
     );
