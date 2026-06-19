@@ -7,14 +7,14 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:kashpay_pos/app/contract/i_user_facade.dart';
 import 'package:kashpay_pos/app/di/service_locator.dart';
-import 'package:kashpay_pos/app/model/transaction.dart';
+import 'package:kashpay_pos/app/biz/features/home/presentation/providers/transaction_history_provider.dart';
+import 'package:kashpay_pos/app/biz/features/home/presentation/widgets/transaction_list_item.dart';
+import 'package:kashpay_pos/app/biz/features/home/presentation/widgets/transaction_mapper.dart';
 import 'package:kashpay_pos/app/biz/features/transfer/presentation/widgets/transfer_type_sheet.dart';
 import 'package:kashpay_pos/app/provider/payment.dart';
 import 'package:kashpay_pos/app/provider/user.dart';
-import 'package:kashpay_pos/app/screen/transaction-detail.dart';
 import 'package:kashpay_pos/app/utils/app-colors.dart';
 import 'package:kashpay_pos/app/utils/app-dialog.dart';
-import 'package:kashpay_pos/app/utils/app.dart';
 import 'package:kashpay_pos/app/utils/asset.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:toastification/toastification.dart';
@@ -82,9 +82,10 @@ class HomeState extends ConsumerState<HomeScreen>
       // Refresh keys when dashboard is loaded (backup/refresh mechanism)
       ref.read(userProvider.notifier).keyDownload(ref, background: true);
 
-      // Pull the latest transactions into user state so the history card below
-      // renders them; the card watches userProvider and rebuilds on arrival.
-      ref.read(userProvider.notifier).loadTransactions();
+      // Refetch the unified /history feed that powers the recent-transactions
+      // card below (same dio source as the History tab). Invalidating re-runs
+      // the provider; the card watches it and rebuilds on arrival.
+      ref.invalidate(recentBusinessTransactionsProvider);
 
       if (mounted) {
         setState(() {
@@ -225,7 +226,7 @@ class HomeState extends ConsumerState<HomeScreen>
                             const SizedBox(height: 12),
                             _servicesCard(),
                             const SizedBox(height: 12),
-                            _transactionsCard(user),
+                            _transactionsCard(),
                           ],
                         ),
                       ),
@@ -629,10 +630,12 @@ class HomeState extends ConsumerState<HomeScreen>
   }
 
   // ─── Transaction history ───
-  Widget _transactionsCard(dynamic user) {
-    final List<TransactionModel> transactions = (user.transactions as List)
-        .cast<TransactionModel>();
-    final recent = transactions.take(5).toList();
+  Widget _transactionsCard() {
+    // Recent activity from the unified /history feed (VAS + transfers +
+    // cashouts) over the dio stack — the same source the History tab uses, so
+    // the home card and the full list never disagree. Rows tap through to the
+    // shared TransactionDetailsPage receipt (card detail intact for cashouts).
+    final recentAsync = ref.watch(recentBusinessTransactionsProvider);
 
     return Container(
       width: double.infinity,
@@ -674,26 +677,35 @@ class HomeState extends ConsumerState<HomeScreen>
             ],
           ),
           const SizedBox(height: 14),
-          if (loading && recent.isEmpty)
-            const Padding(
+          recentAsync.when(
+            loading: () => const Padding(
               padding: EdgeInsets.symmetric(vertical: 16),
               child: Center(child: CircularProgressIndicator()),
-            )
-          else if (recent.isEmpty)
-            _emptyHistory()
-          else
-            for (int i = 0; i < recent.length; i++) ...[
-              if (i > 0)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 8),
-                  child: Divider(
-                    color: Color(0xFFF2F2F2),
-                    height: 1,
-                    thickness: 1,
-                  ),
-                ),
-              _txRow(recent[i]),
-            ],
+            ),
+            error: (_, __) => _emptyHistory(),
+            data: (rows) {
+              if (rows.isEmpty) return _emptyHistory();
+              final recent = rows.take(5).toList();
+              return Column(
+                children: [
+                  for (int i = 0; i < recent.length; i++) ...[
+                    if (i > 0)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 8),
+                        child: Divider(
+                          color: Color(0xFFF2F2F2),
+                          height: 1,
+                          thickness: 1,
+                        ),
+                      ),
+                    TransactionListItem(
+                      transaction: TransactionMapper.fromData(recent[i]),
+                    ),
+                  ],
+                ],
+              );
+            },
+          ),
         ],
       ),
     );
@@ -725,123 +737,6 @@ class HomeState extends ConsumerState<HomeScreen>
         ],
       ),
     );
-  }
-
-  Widget _txRow(TransactionModel tx) {
-    final amountFmt = NumberFormat.simpleCurrency(
-      name: 'NGN',
-      decimalDigits: 0,
-    );
-
-    Color amountColour = errorColour;
-    if (tx.status.toUpperCase() == 'SUCCESSFUL') {
-      amountColour = successColour;
-    } else if (tx.status.toUpperCase() == 'PENDING') {
-      amountColour = warningColour[7]!;
-    }
-
-    return InkWell(
-      borderRadius: BorderRadius.circular(8),
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => TransactionDetail(transaction: tx)),
-      ),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 40,
-            height: 40,
-            child:
-                AppUtil.serviceIcons(ref)[tx.service.slug] ??
-                Container(
-                  decoration: BoxDecoration(
-                    color: _kTileBg,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _txTitle(tx),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.inter(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    color: const Color(0xFF131503),
-                  ),
-                ),
-                Text(
-                  tx.service.name.toUpperCase(),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.inter(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w400,
-                    color: const Color(0xFFC3C3C3),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                amountFmt.format(tx.amount),
-                style: GoogleFonts.inter(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: amountColour,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                _shortTime(tx.createdAt),
-                style: GoogleFonts.inter(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w400,
-                  color: const Color(0xFFC3C3C3),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  String _txTitle(TransactionModel tx) {
-    final slug = tx.service.slug.toLowerCase();
-    String title = tx.service.name;
-
-    if (slug == 'banktransfer' ||
-        slug == 'transfer' ||
-        slug == 'fundinginbound') {
-      title = tx.accountName.isNotEmpty ? tx.accountName : title;
-    } else if (['airtime', 'internetdata', 'internet-data'].contains(slug)) {
-      title = tx.recipient.isNotEmpty ? tx.recipient : title;
-    } else if (['electricity', 'cabletv', 'power', 'tv'].contains(slug)) {
-      title = tx.accountName.isNotEmpty
-          ? tx.accountName
-          : (tx.recipient.isNotEmpty ? tx.recipient : title);
-    }
-
-    return title;
-  }
-
-  String _shortTime(String iso) {
-    try {
-      return DateFormat(
-        'h:mma',
-      ).format(DateTime.parse(iso).toLocal()).toLowerCase();
-    } catch (_) {
-      return '';
-    }
   }
 
   // ─── Navigation helpers ───

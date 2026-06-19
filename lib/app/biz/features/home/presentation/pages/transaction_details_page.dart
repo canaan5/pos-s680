@@ -45,6 +45,27 @@ class _TransactionDetailsPageState extends ConsumerState<TransactionDetailsPage>
   Future<void> _printReceipt() async {
     final raw = transaction.rawData;
     try {
+      // Card cashouts print the full EMV/card receipt (card type, masked PAN,
+      // STAN, RRN, auth code) via the native print-cashout channel — the generic
+      // VAS/transfer template below would drop all of it.
+      if (transaction.type == TransactionType.cashout) {
+        final meta = raw?.metadata ?? const <String, dynamic>{};
+        await printCashoutDeviceReceipt(
+          ref,
+          amount: transaction.amount,
+          fee: double.tryParse(raw?.fee ?? '') ?? 0,
+          status: raw?.status ?? 'successful',
+          reference: raw?.reference ?? transaction.id,
+          createdAt: (raw?.createdAt ?? transaction.date).toIso8601String(),
+          stan: '${meta['stan'] ?? ''}',
+          authCode: '${meta['auth_code'] ?? ''}',
+          responseCode: '${meta['response_code'] ?? ''}',
+          cardType: '${meta['card_type'] ?? ''}',
+          pan: '${meta['card_pan'] ?? raw?.recipientAccount ?? ''}',
+          cashoutId: transaction.id,
+        );
+        return;
+      }
       await printDeviceReceipt(
         ref,
         serviceName: transaction.serviceName ?? transaction.title,
@@ -291,6 +312,14 @@ class _TransactionDetailsPageState extends ConsumerState<TransactionDetailsPage>
         topLabel = 'Provider';
         topValue = 'Cashbridge';
         break;
+      case TransactionType.cashout:
+        // recipientName is the card label, e.g. "VERVE 5078******5568".
+        topLabel = 'Card';
+        topValue = raw?.recipientName;
+        // description is just "Card Cashout" — the card type/PAN/STAN/RRN live
+        // in the info card below, so skip the redundant remark line.
+        remark = null;
+        break;
       default:
         break;
     }
@@ -414,6 +443,19 @@ class _TransactionDetailsPageState extends ConsumerState<TransactionDetailsPage>
           addRow('Provider', transaction.serviceName!);
         }
         break;
+      case TransactionType.cashout:
+        // Card detail for a POS cashout lives under metadata on the /history row.
+        final meta = raw?.metadata;
+        addRow('Card Type', meta?['card_type'] as String?);
+        addRow(
+          'Card Number',
+          (meta?['card_pan'] as String?) ?? raw?.recipientAccount,
+        );
+        addRow('STAN', meta?['stan'] as String?);
+        addRow('RRN', meta?['rrn'] as String?);
+        addRow('Auth Code', meta?['auth_code'] as String?);
+        addRow('Response Code', meta?['response_code'] as String?);
+        break;
       default:
         break;
     }
@@ -446,6 +488,9 @@ class _TransactionDetailsPageState extends ConsumerState<TransactionDetailsPage>
         break;
       case TransactionType.bettingFund:
         typeValue = 'Betting';
+        break;
+      case TransactionType.cashout:
+        typeValue = 'Cashout';
         break;
       default:
         typeValue = 'Transaction';
@@ -995,6 +1040,39 @@ class _TransactionDetailsPageState extends ConsumerState<TransactionDetailsPage>
                       ? SvgPicture.asset(assetPath, fit: BoxFit.cover)
                       : Image.asset(assetPath, fit: BoxFit.cover))
                 : const SizedBox.shrink(),
+          ),
+        ),
+      );
+    }
+
+    // ── Card cashout (POS) ───────────────────────────────────────────────────
+    if (type == TransactionType.cashout) {
+      return Container(
+        width: 36.r,
+        height: 36.r,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: AppColors.infoDefault.withValues(alpha: 0.2),
+        ),
+        child: Center(
+          child: Container(
+            width: 30.r,
+            height: 30.r,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.infoDefault,
+            ),
+            child: Center(
+              child: SvgPicture.asset(
+                AppIcons.cardPosBold,
+                width: 18.r,
+                height: 18.r,
+                colorFilter: const ColorFilter.mode(
+                  AppColors.white,
+                  BlendMode.srcIn,
+                ),
+              ),
+            ),
           ),
         ),
       );

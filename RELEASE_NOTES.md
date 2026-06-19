@@ -6,6 +6,38 @@
 
 ---
 
+## 1.0.6 (build 6) — 19 June 2026
+
+### Overview
+
+A **transaction history & cashout detail** fix-up. The home dashboard's recent
+activity list now actually shows transactions, and tapping a cashout — from the
+home card or the History tab — opens a full card receipt instead of a near-empty
+one. Reprinting a cashout from history now produces the complete slip.
+
+### 🧾 Cashout details (history)
+
+- **Full card detail on the receipt screen.** Opening a card cashout from
+  history previously showed only the amount, a generic "Transaction" type, the
+  status and the reference. It now renders the card (type + masked PAN), STAN,
+  RRN, auth code, issuer response code and fee — the same detail as the live
+  post-cashout slip — with a card badge instead of the fallback icon.
+- **Reprints print the full receipt.** Re-printing a cashout from history routed
+  through the generic VAS/transfer print template, which dropped every card
+  field. Cashouts now reprint via the native `print-cashout` path
+  (`cashoutPrintData`), so the slip carries card type, masked PAN, STAN, RRN and
+  auth code.
+
+### 🏠 Home transaction history
+
+- **Recent activity now shows transactions.** The home "Transaction History"
+  card was always empty: it read a legacy feed whose rows were decoded away to
+  `null` by the typed response converter. It now reads the same unified
+  `/history` feed (VAS + transfers + cashouts) the History tab uses, so the card
+  and the full list always agree. Rows tap through to the shared receipt.
+
+---
+
 ## 1.0.5 (build 5) — 18 June 2026
 
 ### Overview
