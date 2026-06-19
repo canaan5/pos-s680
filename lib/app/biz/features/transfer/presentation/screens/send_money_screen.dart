@@ -19,7 +19,11 @@ import '../providers/transfer_provider.dart';
 import 'select_bank_screen.dart';
 
 class SendMoneyScreen extends ConsumerStatefulWidget {
-  const SendMoneyScreen({super.key});
+  const SendMoneyScreen({super.key, this.excludeBankCode});
+
+  /// When set, this bank code is hidden from bank selection (used by the
+  /// "Other Banks" transfer flow to exclude Cashbridge MFB).
+  final String? excludeBankCode;
 
   @override
   ConsumerState<SendMoneyScreen> createState() => _SendMoneyScreenState();
@@ -115,7 +119,11 @@ class _SendMoneyScreenState extends ConsumerState<SendMoneyScreen>
       final banks = await ref.read(likelyBanksProvider.future);
       if (!mounted) return;
       setState(() {
-        _likelyBanks = banks;
+        _likelyBanks = widget.excludeBankCode == null
+            ? banks
+            : banks
+                .where((b) => b.code != widget.excludeBankCode)
+                .toList();
         _isLoadingLikelyBanks = false;
       });
     } catch (_) {
@@ -159,7 +167,10 @@ class _SendMoneyScreenState extends ConsumerState<SendMoneyScreen>
   Future<void> _onChangeBank() async {
     final result = await Navigator.push<BankResponse>(
       context,
-      MaterialPageRoute(builder: (_) => const SelectBankScreen()),
+      MaterialPageRoute(
+        builder: (_) =>
+            SelectBankScreen(excludeBankCode: widget.excludeBankCode),
+      ),
     );
     if (result == null || !mounted) return;
     _onBankSelected(result);

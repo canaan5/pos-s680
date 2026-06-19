@@ -19,6 +19,8 @@ mixin _$LoadingModel {
   bool get loading => throw _privateConstructorUsedError;
   String get message => throw _privateConstructorUsedError;
   bool get isDialogOpen => throw _privateConstructorUsedError;
+  bool get countdownActive => throw _privateConstructorUsedError;
+  int get secondsRemaining => throw _privateConstructorUsedError;
 
   @JsonKey(ignore: true)
   $LoadingModelCopyWith<LoadingModel> get copyWith =>
@@ -31,7 +33,12 @@ abstract class $LoadingModelCopyWith<$Res> {
           LoadingModel value, $Res Function(LoadingModel) then) =
       _$LoadingModelCopyWithImpl<$Res, LoadingModel>;
   @useResult
-  $Res call({bool loading, String message, bool isDialogOpen});
+  $Res call(
+      {bool loading,
+      String message,
+      bool isDialogOpen,
+      bool countdownActive,
+      int secondsRemaining});
 }
 
 /// @nodoc
@@ -50,6 +57,8 @@ class _$LoadingModelCopyWithImpl<$Res, $Val extends LoadingModel>
     Object? loading = null,
     Object? message = null,
     Object? isDialogOpen = null,
+    Object? countdownActive = null,
+    Object? secondsRemaining = null,
   }) {
     return _then(_value.copyWith(
       loading: null == loading
@@ -64,6 +73,14 @@ class _$LoadingModelCopyWithImpl<$Res, $Val extends LoadingModel>
           ? _value.isDialogOpen
           : isDialogOpen // ignore: cast_nullable_to_non_nullable
               as bool,
+      countdownActive: null == countdownActive
+          ? _value.countdownActive
+          : countdownActive // ignore: cast_nullable_to_non_nullable
+              as bool,
+      secondsRemaining: null == secondsRemaining
+          ? _value.secondsRemaining
+          : secondsRemaining // ignore: cast_nullable_to_non_nullable
+              as int,
     ) as $Val);
   }
 }
@@ -76,7 +93,12 @@ abstract class _$$LoadingModelImplCopyWith<$Res>
       __$$LoadingModelImplCopyWithImpl<$Res>;
   @override
   @useResult
-  $Res call({bool loading, String message, bool isDialogOpen});
+  $Res call(
+      {bool loading,
+      String message,
+      bool isDialogOpen,
+      bool countdownActive,
+      int secondsRemaining});
 }
 
 /// @nodoc
@@ -93,6 +115,8 @@ class __$$LoadingModelImplCopyWithImpl<$Res>
     Object? loading = null,
     Object? message = null,
     Object? isDialogOpen = null,
+    Object? countdownActive = null,
+    Object? secondsRemaining = null,
   }) {
     return _then(_$LoadingModelImpl(
       loading: null == loading
@@ -107,6 +131,14 @@ class __$$LoadingModelImplCopyWithImpl<$Res>
           ? _value.isDialogOpen
           : isDialogOpen // ignore: cast_nullable_to_non_nullable
               as bool,
+      countdownActive: null == countdownActive
+          ? _value.countdownActive
+          : countdownActive // ignore: cast_nullable_to_non_nullable
+              as bool,
+      secondsRemaining: null == secondsRemaining
+          ? _value.secondsRemaining
+          : secondsRemaining // ignore: cast_nullable_to_non_nullable
+              as int,
     ));
   }
 }
@@ -117,7 +149,9 @@ class _$LoadingModelImpl implements _LoadingModel {
   _$LoadingModelImpl(
       {required this.loading,
       required this.message,
-      this.isDialogOpen = false});
+      this.isDialogOpen = false,
+      this.countdownActive = false,
+      this.secondsRemaining = 0});
 
   @override
   final bool loading;
@@ -126,10 +160,16 @@ class _$LoadingModelImpl implements _LoadingModel {
   @override
   @JsonKey()
   final bool isDialogOpen;
+  @override
+  @JsonKey()
+  final bool countdownActive;
+  @override
+  @JsonKey()
+  final int secondsRemaining;
 
   @override
   String toString() {
-    return 'LoadingModel(loading: $loading, message: $message, isDialogOpen: $isDialogOpen)';
+    return 'LoadingModel(loading: $loading, message: $message, isDialogOpen: $isDialogOpen, countdownActive: $countdownActive, secondsRemaining: $secondsRemaining)';
   }
 
   @override
@@ -140,11 +180,16 @@ class _$LoadingModelImpl implements _LoadingModel {
             (identical(other.loading, loading) || other.loading == loading) &&
             (identical(other.message, message) || other.message == message) &&
             (identical(other.isDialogOpen, isDialogOpen) ||
-                other.isDialogOpen == isDialogOpen));
+                other.isDialogOpen == isDialogOpen) &&
+            (identical(other.countdownActive, countdownActive) ||
+                other.countdownActive == countdownActive) &&
+            (identical(other.secondsRemaining, secondsRemaining) ||
+                other.secondsRemaining == secondsRemaining));
   }
 
   @override
-  int get hashCode => Object.hash(runtimeType, loading, message, isDialogOpen);
+  int get hashCode => Object.hash(runtimeType, loading, message, isDialogOpen,
+      countdownActive, secondsRemaining);
 
   @JsonKey(ignore: true)
   @override
@@ -157,7 +202,9 @@ abstract class _LoadingModel implements LoadingModel {
   factory _LoadingModel(
       {required final bool loading,
       required final String message,
-      final bool isDialogOpen}) = _$LoadingModelImpl;
+      final bool isDialogOpen,
+      final bool countdownActive,
+      final int secondsRemaining}) = _$LoadingModelImpl;
 
   @override
   bool get loading;
@@ -165,6 +212,10 @@ abstract class _LoadingModel implements LoadingModel {
   String get message;
   @override
   bool get isDialogOpen;
+  @override
+  bool get countdownActive;
+  @override
+  int get secondsRemaining;
   @override
   @JsonKey(ignore: true)
   _$$LoadingModelImplCopyWith<_$LoadingModelImpl> get copyWith =>

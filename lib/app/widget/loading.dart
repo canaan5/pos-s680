@@ -38,9 +38,32 @@ class Loading extends ConsumerWidget {
                 color: darkColor,
               ),
             ),
+            if (loading.countdownActive) ...[
+              const SizedBox(height: 8),
+              Text(
+                loading.secondsRemaining > 0
+                    ? _formatCountdown(loading.secondsRemaining)
+                    : 'Still processing…',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.manrope(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: loading.secondsRemaining > 0
+                      ? primaryColour
+                      : darkColor.withValues(alpha: 0.6),
+                ),
+              ),
+            ],
           ],
         ),
       ),
     );
+  }
+
+  /// m:ss, e.g. 59 -> "0:59", 60 -> "1:00".
+  String _formatCountdown(int seconds) {
+    final minutes = seconds ~/ 60;
+    final secs = (seconds % 60).toString().padLeft(2, '0');
+    return '$minutes:$secs';
   }
 }

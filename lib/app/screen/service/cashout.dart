@@ -341,6 +341,12 @@ class CashoutState extends ConsumerState<Cashout> {
               cashoutPayload['processor'] = content['processor'];
             }
 
+            // PIN is captured and we're about to go online — start the
+            // processing countdown so the agent can gauge how long the switch
+            // is taking. hide() (success/failure/cancel) cancels it.
+            ref.read(loadingProvider.notifier).show(context, "Processing transaction...");
+            ref.read(loadingProvider.notifier).startCountdown();
+
             await getIt<IUserFacade>().cashOut(payload: cashoutPayload).then((response) {response
                 .fold(
                     (failure) {

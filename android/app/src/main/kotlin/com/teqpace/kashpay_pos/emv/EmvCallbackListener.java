@@ -310,7 +310,14 @@ public class EmvCallbackListener extends EMVTransListener {
 
             @Override
             public void onSendKey(int len, byte keyCode) {
-
+                // Short keypress beep so the cardholder hears each PIN digit
+                // register on the secure pad. Best-effort — never let an audio
+                // failure disturb PIN entry.
+                try {
+                    posDeviceManager.getBeeperDevice().beeps(1, 50, 0, 0);
+                } catch (Exception e) {
+                    Log.w(EmvConfig.TAG, "pinpad> keypress beep failed: " + e.getMessage());
+                }
             }
         }, 60 * 1000);
         LockUtils.toWait(0);

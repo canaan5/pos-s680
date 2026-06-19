@@ -13,7 +13,11 @@ import '../providers/transfer_provider.dart';
 import '../../data/models/responses/bank_response.dart';
 
 class SelectBankScreen extends ConsumerStatefulWidget {
-  const SelectBankScreen({super.key});
+  const SelectBankScreen({super.key, this.excludeBankCode});
+
+  /// When set, a bank with this code is hidden from the list (used by the
+  /// "Other Banks" transfer flow to exclude Cashbridge MFB).
+  final String? excludeBankCode;
 
   @override
   ConsumerState<SelectBankScreen> createState() => _SelectBankScreenState();
@@ -34,6 +38,13 @@ class _SelectBankScreenState extends ConsumerState<SelectBankScreen> {
   void dispose() {
     _searchController.dispose();
     super.dispose();
+  }
+
+  /// Drops the excluded bank (e.g. Cashbridge MFB on the "Other Banks" flow).
+  List<BankResponse> _applyExclude(List<BankResponse> banks) {
+    final code = widget.excludeBankCode;
+    if (code == null) return banks;
+    return banks.where((b) => b.code != code).toList();
   }
 
   void _filterBanks() {
@@ -107,7 +118,8 @@ class _SelectBankScreenState extends ConsumerState<SelectBankScreen> {
             // Likely Banks Section (shown only when not searching)
             if (!isSearching)
               likelyBanksAsync.when(
-                data: (likelyBanks) {
+                data: (likelyBanksRaw) {
+                  final likelyBanks = _applyExclude(likelyBanksRaw);
                   if (likelyBanks.isEmpty) return const SizedBox.shrink();
                   return _LikelyBanksSection(
                     banks: likelyBanks,
@@ -182,7 +194,8 @@ class _SelectBankScreenState extends ConsumerState<SelectBankScreen> {
                       // Bank List
                       Expanded(
                         child: banksAsync.when(
-                          data: (banks) {
+                          data: (banksRaw) {
+                            final banks = _applyExclude(banksRaw);
                             if (_allBanks.isEmpty) {
                               WidgetsBinding.instance.addPostFrameCallback((_) {
                                 if (mounted) {

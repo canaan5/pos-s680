@@ -28,6 +28,7 @@ import 'package:kashpay_pos/app/biz/features/cable_tv/presentation/pages/cable_t
 import 'package:kashpay_pos/app/biz/features/electricity/presentation/pages/electricity_page.dart';
 import 'package:kashpay_pos/app/biz/features/betting/presentation/pages/betting_page.dart';
 import 'package:kashpay_pos/app/biz/features/transfer/presentation/screens/send_money_screen.dart';
+import 'package:kashpay_pos/app/biz/features/transfer/presentation/screens/send_to_username_screen.dart';
 import 'package:kashpay_pos/app/biz/features/home/presentation/pages/transaction_history_page.dart';
 
 final GoRouter router = GoRouter(routes: [
@@ -73,7 +74,19 @@ final GoRouter router = GoRouter(routes: [
   GoRoute(path: '/cable-tv', builder: (context, state) => const CableTVPage()),
   GoRoute(path: '/electricity', builder: (context, state) => const ElectricityPage()),
   GoRoute(path: '/betting', builder: (context, state) => const BettingPage()),
-  GoRoute(path: '/transfer', builder: (context, state) => const SendMoneyScreen()),
+  // Transfer is preceded by the Same Bank / Other Banks chooser on the home
+  // tile. "Other Banks" passes ?exclude=090634 to hide Cashbridge from the bank
+  // list; "Same Bank" routes to the Cashbridge username/account flow.
+  GoRoute(
+    path: '/transfer',
+    builder: (context, state) => SendMoneyScreen(
+      excludeBankCode: state.uri.queryParameters['exclude'],
+    ),
+  ),
+  GoRoute(
+    path: '/transfer/username',
+    builder: (context, state) => const SendToUsernameScreen(),
+  ),
   GoRoute(path: '/cashout', builder: (context, state) => const Cashout()),
 
   GoRoute(

@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import 'package:kashpay_pos/app/contract/i_user_facade.dart';
 import 'package:kashpay_pos/app/di/service_locator.dart';
 import 'package:kashpay_pos/app/model/transaction.dart';
+import 'package:kashpay_pos/app/biz/features/transfer/presentation/widgets/transfer_type_sheet.dart';
 import 'package:kashpay_pos/app/provider/payment.dart';
 import 'package:kashpay_pos/app/provider/user.dart';
 import 'package:kashpay_pos/app/screen/transaction-detail.dart';
@@ -382,7 +383,7 @@ class HomeState extends ConsumerState<HomeScreen>
           _actionTile(
             label: 'Transfer',
             icon: Asset.send,
-            onTap: () => _goService('Transfer', 'banktransfer', '/transfer'),
+            onTap: _goTransfer,
           ),
           _actionTile(
             label: 'Airtime',
@@ -848,6 +849,20 @@ class HomeState extends ConsumerState<HomeScreen>
     ref.invalidate(paymentProvider);
     ref.read(paymentProvider.notifier).onService(title, slug);
     context.push(link);
+  }
+
+  /// Transfer entry: ask Same Bank (Cashbridge) vs Other Banks first, then route
+  /// to the internal username flow or the bank-list flow (Cashbridge filtered).
+  Future<void> _goTransfer() async {
+    final type = await showTransferTypeSheet(context);
+    if (type == null || !mounted) return;
+    ref.invalidate(paymentProvider);
+    ref.read(paymentProvider.notifier).onService('Transfer', 'banktransfer');
+    if (type == TransferType.sameBank) {
+      context.push('/transfer/username');
+    } else {
+      context.push('/transfer?exclude=$kCashbridgeBankCode');
+    }
   }
 
   void _openServicesSheet() {
