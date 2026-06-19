@@ -90,6 +90,17 @@ class TransactionMapper {
         subtitle =
             data.recipientName ?? data.recipientAccount ?? fallbackDate;
         break;
+      case TransactionType.cashout:
+        title = 'Cashout';
+        // The device feed serialises pos_cashouts with the card label
+        // ("VERVE 5078******5568") in recipient_name; fall back to the
+        // description so the row never collapses to an empty subtitle.
+        final card = data.recipientName?.isNotEmpty == true
+            ? data.recipientName!
+            : (data.description.isNotEmpty ? data.description : 'Card cashout');
+        subtitle = card.toUpperCase();
+        serviceName = card;
+        break;
       case TransactionType.loanReceived:
         title = 'Loan Disbursement';
         subtitle = 'FROM CASHBRIDGE PAY';
@@ -143,6 +154,10 @@ class TransactionMapper {
     final cat = (data.category ?? '').toLowerCase();
     final isCredit = data.type.toLowerCase() == 'credit';
 
+    // Card cashout (pos_cashouts → category "card_cashout"). Checked before the
+    // generic debit fallback so it never lands on "Money Sent".
+    if (cat.contains('cashout')) return TransactionType.cashout;
+
     if (cat.contains('airtime')) return TransactionType.airtimeTopup;
     if (cat.contains('data')) return TransactionType.dataPurchase;
     if (cat.contains('electric')) return TransactionType.utilityBill;
@@ -178,12 +193,25 @@ class TransactionMapper {
 
   // ── Helpers ────────────────────────────────────────────────────────────────
 
-  /// Best-effort provider/network name for a bill row. Falls back across the
-  /// fields the various bill flows populate.
+  /// Best-effort provider/network name for a bill row, used to pick a telco /
+  /// cable logo. The business VAS ledger leaves recipient_name/sender_name blank
+  /// and encodes the provider only inside the description ("Airtime — MTN/0803…"),
+  /// so we parse it out of the description when the structured fields are empty.
   static String? _providerName(TransactionData data) {
     if (data.recipientName?.isNotEmpty == true) return data.recipientName;
     if (data.senderName?.isNotEmpty == true) return data.senderName;
-    return null;
+    return _providerFromDescription(data.description);
+  }
+
+  /// Pulls "<Provider>" out of a "<Service> — <Provider>/<recipient>" narration
+  /// (the format the business bill-payment ledger writes). Returns null when the
+  /// description doesn't carry that shape.
+  static String? _providerFromDescription(String description) {
+    // The captured group excludes dashes so a hyphenated service label can't be
+    // swept into the provider — it always lands on the token right before "/".
+    final match = RegExp(r'[-—]\s*([^/—-]+?)\s*/').firstMatch(description);
+    final provider = match?.group(1)?.trim();
+    return (provider == null || provider.isEmpty) ? null : provider;
   }
 
   /// Pulls an 11-digit phone number out of a free-text description, used as the

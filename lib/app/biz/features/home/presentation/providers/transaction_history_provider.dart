@@ -293,6 +293,7 @@ final filteredTransactionHistoryProvider =
 /// labels in [TransactionFilterTypes].
 String _uiTypeLabel(TransactionData t) {
   final cat = (t.category ?? '').toLowerCase();
+  if (cat.contains('cashout')) return 'Cashout';
   if (cat.contains('airtime')) return 'Airtime';
   if (cat.contains('data')) return 'Data';
   if (cat.contains('electric')) return 'Electricity';
@@ -314,6 +315,7 @@ class TransactionFilterTypes {
   static const List<String> all = [
     'Money Received',
     'Money Sent',
+    'Cashout',
     'Airtime',
     'Data',
     'Electricity',

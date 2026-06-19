@@ -15,6 +15,10 @@ enum TransactionType {
   rewardRedemption,
   savingsDeposit,
   savingsWithdrawal,
+  // POS-only: a card cashout (customer taps a card, the agent fronts the cash).
+  // Debits the terminal float, so it renders as an outgoing row like moneySent
+  // but with its own "Cashout" title + card badge.
+  cashout,
 }
 
 class Transaction {

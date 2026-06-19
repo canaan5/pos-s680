@@ -238,10 +238,16 @@ class UserFacade with HttpHandlerMixin implements IUserFacade {
         final rows = body is List
             ? body
             : (body is Map && body['data'] is List ? body['data'] as List : const []);
-        final items = rows
-            .map<TransactionModel>(
-                (r) => _historyToTransaction((r as Map).cast<String, dynamic>()))
-            .toList();
+        // Map each row defensively: a single malformed/unexpected row must not
+        // throw and blank the entire home recent-activity card.
+        final items = <TransactionModel>[];
+        for (final r in rows) {
+          try {
+            items.add(_historyToTransaction((r as Map).cast<String, dynamic>()));
+          } catch (_) {
+            // Skip the bad row, keep the rest of the feed.
+          }
+        }
         return right(items);
       } else {
         final ApiResponse response = ApiResponse.fromJson(result.error as Map<String, dynamic>);
@@ -305,7 +311,7 @@ class UserFacade with HttpHandlerMixin implements IUserFacade {
               .map((w) => w.isEmpty ? w : '${w[0].toUpperCase()}${w.substring(1)}')
               .join(' ');
     }
-    final slug = category == 'card_cashout' ? 'cashoutwithdrawal' : category;
+    final slug = _normalizeServiceSlug(category);
     return TransactionModel(
       service: ServiceModel(slug: slug, name: name.isEmpty ? 'Transaction' : name),
       provider: (r['provider_name'] ?? '').toString(),
@@ -319,6 +325,28 @@ class UserFacade with HttpHandlerMixin implements IUserFacade {
       createdAt: (r['created_at'] ?? '').toString(),
       meta: meta,
     );
+  }
+
+  // Maps a unified-feed `category` (e.g. "business_airtime", "card_cashout",
+  // "pos_settlement") onto the firmware's serviceIcons keys so the home
+  // recent-activity card renders the right tinted glyph instead of the grey
+  // fallback box. Unknown categories pass through unchanged (grey fallback).
+  String _normalizeServiceSlug(String category) {
+    if (category == 'card_cashout') return 'cashoutwithdrawal';
+    var s = category.toLowerCase();
+    if (s.startsWith('business_')) s = s.substring('business_'.length);
+    switch (s) {
+      case 'transfer':
+        return 'banktransfer';
+      case 'data':
+        return 'internetdata';
+      case 'pos_settlement':
+      case 'settlement':
+      case 'collection':
+        return 'fundinginbound';
+      default:
+        return s; // airtime, internetdata, electricity, cabletv, betting, …
+    }
   }
 
   @override

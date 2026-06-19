@@ -75,6 +75,25 @@ class TransactionAvatar extends StatelessWidget {
       );
     }
 
+    // ── Card cashout (POS) ───────────────────────────────────────────────────
+    if (type == TransactionType.cashout) {
+      return _badge(
+        outerColor: AppColors.infoDefault.withValues(alpha: 0.2),
+        innerColor: AppColors.infoDefault,
+        child: Center(
+          child: SvgPicture.asset(
+            AppIcons.cardPosBold,
+            width: 18.r,
+            height: 18.r,
+            colorFilter: const ColorFilter.mode(
+              AppColors.white,
+              BlendMode.srcIn,
+            ),
+          ),
+        ),
+      );
+    }
+
     // ── Airtime & Data (telco logo) ──────────────────────────────────────────
     if (type == TransactionType.airtimeTopup ||
         type == TransactionType.dataPurchase) {
@@ -83,9 +102,22 @@ class TransactionAvatar extends StatelessWidget {
         outerColor:
             info?.bgColor ?? AppColors.successDefault.withValues(alpha: 0.1),
         innerColor: info?.brandColor ?? AppColors.successDefault,
+        // No recognised telco → a plain white glyph rather than a blank disc.
         child: info?.assetPath != null
             ? _asset(info!.assetPath)
-            : const SizedBox.shrink(),
+            : Center(
+                child: SvgPicture.asset(
+                  type == TransactionType.dataPurchase
+                      ? AppIcons.wifiSquare
+                      : AppIcons.smartphone,
+                  width: 18.r,
+                  height: 18.r,
+                  colorFilter: const ColorFilter.mode(
+                    AppColors.white,
+                    BlendMode.srcIn,
+                  ),
+                ),
+              ),
       );
     }
 
@@ -96,9 +128,20 @@ class TransactionAvatar extends StatelessWidget {
         outerColor:
             info?.bgColor ?? AppColors.infoDefault.withValues(alpha: 0.2),
         innerColor: info?.brandColor ?? AppColors.infoDefault,
+        // No recognised provider → a plain white TV glyph rather than a blank disc.
         child: info?.assetPath != null
             ? _asset(info!.assetPath)
-            : const SizedBox.shrink(),
+            : Center(
+                child: SvgPicture.asset(
+                  AppIcons.monitorRecorder,
+                  width: 18.r,
+                  height: 18.r,
+                  colorFilter: const ColorFilter.mode(
+                    AppColors.white,
+                    BlendMode.srcIn,
+                  ),
+                ),
+              ),
       );
     }
 

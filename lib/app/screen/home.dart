@@ -391,7 +391,7 @@ class HomeState extends ConsumerState<HomeScreen>
           ),
           _actionTile(
             label: 'Pay Bills',
-            icon: Asset.bills,
+            icon: Asset.payBills,
             onTap: _openServicesSheet,
           ),
         ],

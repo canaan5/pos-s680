@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 
 
-const Color bgColour = Color(0xFFF7F9FC);
+// App neutral background. Matches the business app's `AppColors.neutral25`
+// (0xFFF2F2F2) so the native POS screens (print manager, receipts, monitoring)
+// sit on the same warm grey as the ported history/home/services screens instead
+// of the old cool bluish-white that visibly jumped when navigating between them.
+const Color bgColour = Color(0xFFF2F2F2);
 const Color bgColour2 = Color(0xFFE8EAED);
 
 // ~ Cashbridge Orange (brand primary)

@@ -696,9 +696,12 @@ class _TransactionDetailsPageState extends ConsumerState<TransactionDetailsPage>
   Widget _buildActionsCard() {
     final isPending =
         (transaction.rawData?.status ?? '').toLowerCase() == 'pending';
-    // Only allow repeat action when the transaction has successfully completed
-    final bool canRepeat =
-        !isPending && transaction.type != TransactionType.moneyReceived;
+    // Only allow repeat action when the transaction has successfully completed.
+    // Cashouts can't be "repeated" from history (no originating form), so they
+    // skip the action to avoid a dead button.
+    final bool canRepeat = !isPending &&
+        transaction.type != TransactionType.moneyReceived &&
+        transaction.type != TransactionType.cashout;
     final String repeatLabel = (transaction.type == TransactionType.moneySent)
         ? 'Transfer Again'
         : 'Purchase Again';

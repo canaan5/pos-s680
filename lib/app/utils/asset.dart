@@ -82,6 +82,11 @@ class Asset {
   static const String betting = 'assets/images/icons/betting.svg';
   static const String bet = 'assets/images/icons/bet.svg';
   static const String bills = 'assets/images/icons/bills.svg';
+  // Plain single-colour receipt glyph for tinted contexts (e.g. the white-on-
+  // brand Pay Bills quick action). `bills.svg` is a pre-styled badge with its
+  // own peach background + shadow, so a white srcIn colour-filter paints the
+  // whole badge solid white — use this line icon when the icon must take a tint.
+  static const String payBills = 'assets/images/icons/pay-bills.svg';
 
   static const String slide1 = 'assets/images/slides/slide1.webp';
 
