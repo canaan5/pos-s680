@@ -16,8 +16,8 @@ enum TransactionType {
   savingsDeposit,
   savingsWithdrawal,
   // POS-only: a card cashout (customer taps a card, the agent fronts the cash).
-  // Debits the terminal float, so it renders as an outgoing row like moneySent
-  // but with its own "Cashout" title + card badge.
+  // Credits the agent's float — the agent is reimbursed for the cash advanced —
+  // so it renders as an incoming row with its own "Cashout" title + card badge.
   cashout,
 }
 
@@ -57,7 +57,9 @@ class Transaction {
       type == TransactionType.cashback ||
       type == TransactionType.rewardRedemption ||
       type == TransactionType.savingsWithdrawal ||
-      type == TransactionType.loanReceived;
+      type == TransactionType.loanReceived ||
+      // A cashout reimburses the agent's float, so it is incoming money.
+      type == TransactionType.cashout;
 }
 
 class TransactionGroup {
@@ -65,4 +67,28 @@ class TransactionGroup {
   final List<Transaction> transactions;
 
   TransactionGroup({required this.dateLabel, required this.transactions});
+}
+
+/// Normalized lifecycle state of a transaction, derived from the raw backend
+/// `status` string so list rows can flag failures / pending at a glance without
+/// the user having to open the receipt.
+enum TxnStatus { success, pending, failed }
+
+extension TransactionStatusX on Transaction {
+  TxnStatus get status {
+    final s = (rawData?.status ?? '').toLowerCase().trim();
+    if (s.isEmpty) return TxnStatus.success;
+    if (s.contains('fail') ||
+        s.contains('revers') ||
+        s.contains('declin') ||
+        s.contains('timeout') ||
+        s.contains('cancel') ||
+        s.contains('error')) {
+      return TxnStatus.failed;
+    }
+    if (s.contains('pend') || s.contains('process')) {
+      return TxnStatus.pending;
+    }
+    return TxnStatus.success;
+  }
 }

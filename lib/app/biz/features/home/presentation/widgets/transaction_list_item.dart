@@ -9,7 +9,9 @@ import 'package:kashpay_pos/app/biz/features/home/presentation/widgets/transacti
 import 'package:kashpay_pos/app/biz/features/home/presentation/widgets/transaction_models.dart';
 
 /// A single transaction row: logo badge, title + subtitle, signed amount and
-/// time. Tapping opens the full [TransactionDetailsPage] (shareable receipt).
+/// time. A colored right rail + amount tint surface the success / pending /
+/// failed state so it can be read at a glance without opening the receipt.
+/// Tapping opens the full [TransactionDetailsPage] (shareable receipt).
 /// Shared by the history page groups and the home recent-transactions card.
 class TransactionListItem extends StatelessWidget {
   final Transaction transaction;
@@ -29,6 +31,11 @@ class TransactionListItem extends StatelessWidget {
     final isCredit = transaction.isCredit;
     final amountText =
         '${isCredit ? '+' : '-'}₦${CurrencyFormatter.formatNoSymbol(transaction.amount)}';
+    final status = transaction.status;
+    final statusColor = _statusColor(status);
+    final amountColor = status == TxnStatus.success
+        ? (isCredit ? AppColors.successDefault : AppColors.neutralDefault)
+        : statusColor;
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -86,9 +93,7 @@ class TransactionListItem extends StatelessWidget {
                   fontWeight: FontWeight.w600,
                   height: 20 / 14,
                   letterSpacing: -0.2,
-                  color: isCredit
-                      ? AppColors.successDefault
-                      : AppColors.neutralDefault,
+                  color: amountColor,
                 ),
               ),
               if (showTime) ...[
@@ -103,9 +108,30 @@ class TransactionListItem extends StatelessWidget {
               ],
             ],
           ),
+          // Status rail: green = successful, amber = pending, red = failed.
+          SizedBox(width: 10.w),
+          Container(
+            width: 3.w,
+            height: 36.h,
+            decoration: BoxDecoration(
+              color: statusColor,
+              borderRadius: BorderRadius.circular(2.r),
+            ),
+          ),
         ],
       ),
     );
+  }
+
+  Color _statusColor(TxnStatus status) {
+    switch (status) {
+      case TxnStatus.failed:
+        return AppColors.error500;
+      case TxnStatus.pending:
+        return AppColors.warningDefault;
+      case TxnStatus.success:
+        return AppColors.successDefault;
+    }
   }
 
   String _shortTime(DateTime date) {
